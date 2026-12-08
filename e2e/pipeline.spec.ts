@@ -1,0 +1,131 @@
+import type { Locator, Page } from '@playwright/test'
+import { apiGet, expect, test } from './fixtures'
+import { dialog, row, save } from './helpers'
+
+const column = (page: Page, stage: string) => page.getByRole('region', { name: `${stage} column` })
+// :not(.lifted): skip the copy that follows the pointer during a drag and its drop animation.
+const card = (page: Page, name: string) => page.locator(`[data-testid="deal-card"][data-deal="${name}"]:not(.lifted)`)
+const order = (col: Locator) => col.locator('[data-testid="deal-card"]:not(.lifted)').evaluateAll((els) => els.map((e) => e.getAttribute('data-deal')))
+const money = (s: string) => Number(s.replace(/[$,]/g, ''))
+
+/** Drag a card with the mouse and drop it above, on, or below a target. */
+async function drag(page: Page, from: Locator, to: Locator, where: 'above' | 'on' | 'below' = 'on') {
+  const a = (await from.boundingBox())!
+  const b = (await to.boundingBox())!
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2 + 12, { steps: 4 })
+  const y = where === 'above' ? b.y + 4 : where === 'below' ? b.y + b.height - 4 : b.y + b.height / 2
+  await page.mouse.move(b.x + b.width / 2, y, { steps: 25 })
+  await page.mouse.move(b.x + b.width / 2, y + (where === 'above' ? -2 : 2), { steps: 3 })
+  await page.mouse.up()
+  await expect(page.locator('.card.lifted')).toHaveCount(0)
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/pipeline')
+  await expect(card(page, 'Data warehouse')).toBeVisible()
+})
+
+test('drag a card to another column changes its stage and probability, also in the deals list', async ({ page }) => {
+  await drag(page, card(page, 'Service contracts'), card(page, 'Data warehouse'))
+  const negotiation = column(page, 'Negotiation')
+  await expect(negotiation.getByTestId('column-count')).toHaveText('5 deals')
+  await expect(negotiation.locator('[data-deal="Service contracts"]').getByTestId('card-probability')).toHaveText('75%')
+  await expect(column(page, 'Qualified').getByTestId('column-count')).toHaveText('3 deals')
+
+  await page.reload()
+  await expect(column(page, 'Negotiation').locator('[data-deal="Service contracts"]')).toBeVisible()
+  await page.getByRole('link', { name: 'Deals', exact: true }).click()
+  await expect(row(page, 'Service contracts')).toContainText('Negotiation')
+  await expect(row(page, 'Service contracts')).toContainText('75%')
+})
+
+test('a card dropped higher, lower, or in the middle of a column stays there after a reload', async ({ page }) => {
+  const proposal = column(page, 'Proposal')
+  expect(await order(proposal)).toEqual(['Device leasing', 'Patient portal', 'E-commerce replatform', 'Branch kiosks'])
+
+  await drag(page, card(page, 'Branch kiosks'), card(page, 'Device leasing'), 'above')
+  await expect.poll(() => order(proposal)).toEqual(['Branch kiosks', 'Device leasing', 'Patient portal', 'E-commerce replatform'])
+
+  await drag(page, card(page, 'Device leasing'), card(page, 'Patient portal'), 'below')
+  await expect.poll(() => order(proposal)).toEqual(['Branch kiosks', 'Patient portal', 'Device leasing', 'E-commerce replatform'])
+
+  await drag(page, card(page, 'POS rollout'), card(page, 'Device leasing'))
+  await expect.poll(() => order(proposal)).toContain('POS rollout')
+  const expected = await order(proposal)
+  expect(expected.indexOf('POS rollout')).toBeGreaterThan(0)
+  expect(expected.indexOf('POS rollout')).toBeLessThan(expected.length - 1)
+
+  await page.waitForLoadState('networkidle')
+  await page.reload()
+  await expect.poll(() => order(column(page, 'Proposal'))).toEqual(expected)
+})
+
+test('board and column totals change as soon as the card drops, before the server replies', async ({ page }) => {
+  const boardValue = money(await page.getByTestId('board-value').innerText())
+  const negotiationValue = money(await column(page, 'Negotiation').getByTestId('column-value').innerText())
+  let release!: () => void
+  const held = new Promise<void>((r) => (release = r))
+  await page.route('**/api/deals/*/move', async (route) => {
+    await held
+    await route.continue()
+  })
+
+  await drag(page, card(page, 'Route optimisation'), card(page, 'Phase 1 rollout')) // Negotiation to Won, $49,000
+  await expect(page.getByTestId('board-value')).toHaveText(`$${(boardValue - 49000).toLocaleString('en-US')}`)
+  await expect(column(page, 'Negotiation').getByTestId('column-value')).toHaveText(`$${(negotiationValue - 49000).toLocaleString('en-US')}`)
+  release()
+  await page.waitForLoadState('networkidle')
+  await expect(page.getByTestId('board-value')).toHaveText(`$${(boardValue - 49000).toLocaleString('en-US')}`)
+})
+
+test('a deal moved to Won makes its main contact a customer', async ({ page }) => {
+  await drag(page, card(page, 'Guest Wi-Fi upgrade'), card(page, 'Phase 1 rollout'))
+  await expect(column(page, 'Won').locator('[data-deal="Guest Wi-Fi upgrade"]')).toBeVisible()
+  await expect
+    .poll(async () => (await apiGet<{ name: string; status: string }[]>(page, '/contacts')).find((c) => c.name === 'Nina Brooks')?.status)
+    .toBe('customer')
+})
+
+test('a deal added in a column starts at that stage, at the bottom', async ({ page }) => {
+  await column(page, 'Proposal').getByRole('button', { name: 'Add deal' }).click()
+  await expect(dialog(page)).toContainText('Add deal to Proposal')
+  await expect(dialog(page).getByLabel('Stage')).toHaveValue('Proposal')
+  await dialog(page).getByLabel('Name').fill('Library tablets')
+  await dialog(page).getByLabel('Value (USD)').fill('22000')
+  await save(page, 'Add deal')
+  await expect.poll(async () => (await order(column(page, 'Proposal'))).at(-1)).toBe('Library tablets')
+  await expect(card(page, 'Library tablets').getByTestId('card-probability')).toHaveText('50%')
+})
+
+test('late cards stand out', async ({ page }) => {
+  for (const name of ['Multi-site rollout', 'E-commerce replatform', 'CAD licences', 'Second site setup']) {
+    await expect(card(page, name).getByText('Late', { exact: true })).toBeVisible()
+  }
+  await expect(card(page, 'Data warehouse').getByText('Late', { exact: true })).toHaveCount(0)
+})
+
+test('a move the server refuses goes back, with a message', async ({ page, consoleProblems }) => {
+  await page.route('**/api/deals/*/move', (route) => route.fulfill({ status: 500, body: '{"detail":"Server error"}' }))
+  await drag(page, card(page, 'Brand site rebuild'), card(page, 'Device leasing'))
+  await expect(page.getByRole('alert')).toContainText('The move was not saved')
+  await expect(column(page, 'New').locator('[data-deal="Brand site rebuild"]')).toBeVisible()
+  await expect(column(page, 'New').getByTestId('column-count')).toHaveText('5 deals')
+  // The browser logs the refused request; that error is the point of this test.
+  consoleProblems.splice(0, consoleProblems.length, ...consoleProblems.filter((p) => !p.includes('status of 500')))
+})
+
+test('a card can be moved with the keyboard', async ({ page }) => {
+  const slot = page.getByRole('button', { name: /^Document workflow,/ })
+  await slot.focus()
+  await page.keyboard.press('Space')
+  await expect(page.locator('.card.lifted')).toHaveCount(1)
+  await page.keyboard.press('ArrowRight')
+  await expect(column(page, 'Qualified').locator('[data-deal="Document workflow"]')).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect(column(page, 'Qualified').getByTestId('column-count')).toHaveText('5 deals')
+  await page.waitForLoadState('networkidle')
+  await page.reload()
+  await expect(column(page, 'Qualified').locator('[data-deal="Document workflow"]')).toBeVisible()
+})

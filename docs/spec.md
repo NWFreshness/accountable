@@ -186,7 +186,7 @@ Plain CSS with custom properties in one `theme.css` (tokens below) and CSS modul
 
 ### Visual design
 
-**Layout.** A fixed left sidebar, 232 px, white, with the wordmark "Accountable" in Instrument Sans semibold and the five sections with lucide icons (LayoutDashboard, Building2, Users, Handshake, Columns3). The active item has a Sea Green tint fill (`#06D6A0` at 16%) and Midnight text. Main area on the `#F0F4F5` page background, 32 px padding, max content width 1440 px. Each page starts with its title (28 px, semibold) and, on the right, its search box and primary button.
+**Layout.** Mockup D (`docs/mockups/d-combined-*`) is the visual target. A white top bar, 64 px high, with the wordmark "Accountable" on the left, the five sections as tabs in a `#F0F4F5` segmented control (lucide icons LayoutDashboard, Building2, Users, DollarSign, Columns3; the active tab is a Midnight fill with white text and a Sea Green icon), and on the right the search box and the Add deal button. Main area on the `#F0F4F5` page background, 28–32 px padding, full width. Each page starts with its title (26 px, semibold).
 
 **Tokens.**
 
@@ -218,14 +218,14 @@ All darker `-text` variants measure at least 5:1 on white.
 
 **Dialogs.** Centred white panel, 520 px wide, 16 px radius, Midnight overlay at 40%. Labels above fields; required fields marked "Required". Save is primary; Cancel secondary. Esc and the overlay close it.
 
-**Pipeline.** Six columns, 280 px each, scroll sideways if the window is narrow. Column: `#E4ECEE` fill, 14 px radius, header with a 10 px stage-color dot, stage name, count, then value and expected revenue in mono. Cards: white, 10 px radius, shadow; name semibold, organization muted, value in mono at the bottom left, probability bottom right. Late cards add the Raspberry "Late" pill and show the close date in Raspberry text. While dragging, the card lifts (larger shadow, 2° tilt) and a placeholder shows where it will land. Board header: two figures, "Open pipeline $1,240,000" and "Expected revenue $512,300", plus the New Deal button.
+**Pipeline.** As mockup B's pipeline (`docs/mockups/d-combined-pipeline.html`). A summary strip: Open pipeline, Expected revenue (Sea Green text variant), and a bar showing each open stage's share of open value. Six columns at least 200 px wide, scrolling sideways if the window is narrow. Each column header is a filled block in its stage color (Negotiation uses `#0E7699` with white text, Won Midnight with white text, Lost `#E4ECEE`), with stage name, deal count, total value and expected revenue. Cards: white, 14 px radius, shadow; name semibold, organization muted, value in mono, probability as a figure and a thin meter in the stage color, close date. Late cards have a pale Raspberry background (`#FDF1F4`), the Raspberry "Late" pill and the close date in Raspberry text. While dragging, the card lifts and a placeholder shows where it will land. Each column ends with a dashed "Add deal" button.
 
-**Dashboard.** A 12-column grid of white panels, 24 px gaps:
+**Dashboard.** As mockup C's dashboard (`docs/mockups/d-combined-dashboard.html`). Two columns, the right one 400 px, 24 px gaps:
 
-1. Row 1: Instrument Serif greeting, then four figure tiles: Open pipeline, Expected revenue, Revenue won (12 months), Deals won (12 months). Each tile: 12 px label, 32 px mono figure, a small sparkline of the last 12 months where it applies.
-2. Row 2: "Revenue won" line chart (8 columns): Sea Green line, 2.5 px, with a soft Sea Green area fill fading to transparent (the one gradient on the page), month labels on the x axis, `$` values on the y axis, tooltip with the exact figure. Beside it, "Pipeline by stage" (4 columns): one horizontal stacked bar of open value by stage, with a legend listing each stage's value and count.
-3. Row 3: "Deals won" bar chart (6 columns): Marigold bars, rounded tops, count labels on the bars. Beside it, "Sales funnel" (6 columns): centred horizontal bars narrowing from New to Won, each in its stage color, labelled with stage, value, and percentage of the New bar.
-4. Row 4: "Follow-ups" (6 columns): overdue items first with a Raspberry "Overdue" pill and how many days late, then upcoming with the due date; each row links to its contact or deal and has a done checkbox. Beside it, "Recent activity" (6 columns): type icon, description, record link, relative time ("2 hours ago").
+1. Left, the main panel: Revenue won over the last 12 months as a large mono figure, beside Deals won and Expected revenue, and an Instrument Serif line naming the best month. Below, the revenue won line chart (Sea Green line with a soft fill fading to transparent, the one gradient on the page, each point labelled), and under it the deals won bar chart in Marigold sharing the same month axis.
+2. Right, "Open pipeline": one track per open stage, its value in the stage color with the expected revenue part shaded darker, and the open total.
+3. Right, "Sales funnel": vertical steps from New to Won in stage colors, each labelled with its value.
+4. Below, two panels side by side: "Follow-ups" (overdue first with how many days late in Raspberry, then upcoming; each row has a done checkbox and links to its contact or deal) and "Recent activity" (type icon, description, record link, relative time).
 
 Charts use Recharts with the theme tokens, no chart borders, light gridlines in `--line`, and Instrument Sans for axis labels.
 
