@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup D: C dashboard with B pipeline, dashboard</title>
+<link rel="stylesheet" href="c-topbar.css">
+<style>
+  .layout { display: grid; grid-template-columns: 1fr 400px; gap: 24px; }
+  .hero { padding: 26px 28px 18px; }
+  .hero .hl { display: flex; gap: 48px; align-items: end; margin-bottom: 18px; }
+  .hero .big { font: 600 48px var(--mono); letter-spacing: -0.03em; line-height: 1; margin-top: 6px; }
+  .hero .mid { font: 600 24px var(--mono); margin-top: 6px; }
+  .hero .accent { font: italic 20px 'Instrument Serif', serif; color: var(--muted); margin-left: auto; max-width: 300px; text-align: right; }
+  svg text { font: 12px 'Instrument Sans'; fill: rgb(7 59 76 / 60%); }
+  .side { display: grid; gap: 24px; align-content: start; }
+  .stage { display: grid; gap: 4px; margin-top: 14px; }
+  .stage .t { display: flex; justify-content: space-between; font-size: 13px; }
+  .track { height: 22px; background: var(--tint); border-radius: 6px; position: relative; overflow: hidden; }
+  .track i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; }
+  .track b { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: rgb(7 59 76 / 30%); }
+  .key { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 14px; }
+  .key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; align-items: end; height: 170px; margin-top: 16px; }
+  .steps div { display: grid; align-content: end; gap: 6px; height: 100%; }
+  .steps span { border-radius: 8px 8px 4px 4px; }
+  .steps small { font-size: 12px; text-align: center; }
+  .steps .num { font-size: 12px; text-align: center; font-weight: 600; }
+  .bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  td { padding: 11px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  td a { color: #0e7699; font-weight: 500; }
+  .box { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid rgb(7 59 76 / 35%); }
+  .r { text-align: right; white-space: nowrap; }
+  .over td.r { color: var(--raspberry-text); font-weight: 600; }
+  .ic { width: 28px; height: 28px; border-radius: 50%; background: var(--tint); display: grid; place-items: center; }
+</style>
+</head>
+<body>
+<header class="bar" id="bar"></header>
+<main>
+  <div class="layout">
+    <section class="panel hero" id="hero"></section>
+    <div class="side">
+      <section class="panel" id="pipe"></section>
+      <section class="panel" id="funnel"></section>
+    </div>
+  </div>
+  <div class="bottom" id="bottom"></div>
+</main>
+<script src="data.js"></script>
+<script>
+bar.innerHTML = `<div class="mark"><i></i>Accountable</div><nav class="tabs">${NAV.map(([k, l]) => `<a class="${k === 'dashboard' ? 'on' : ''}">${icon(k, 16)}${l}</a>`).join('')}</nav>
+<div class="right"><div class="search">${icon('search', 16)}Search everything</div><button class="btn">${icon('plus', 16)}Add deal</button></div>`;
+const openVal = valueOf(openDeals), exp = expectedOf(openDeals);
+
+// Hero: revenue won line with deals-won bars sharing its month axis underneath
+const W = 940, H = 280, BH = 90, L = linePath(REVENUE_WON, W, H, 20);
+const bmax = Math.max(...DEALS_WON);
+const svg = `<svg viewBox="-54 -16 ${W + 64} ${H + BH + 70}" width="100%">
+  <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#06D6A0" stop-opacity=".22"/><stop offset="1" stop-color="#06D6A0" stop-opacity="0"/></linearGradient></defs>
+  ${[0, 50000, 100000].map((t) => { const y = H - (t / L.max) * H; return `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="rgb(7 59 76 / 8%)"/><text x="-10" y="${y + 4}" text-anchor="end">${short(t)}</text>`; }).join('')}
+  <path d="${L.area}" fill="url(#g)"/><path d="${L.line}" fill="none" stroke="#06D6A0" stroke-width="3" stroke-linejoin="round"/>
+  ${L.points.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="3.5" fill="#fff" stroke="#037A5B" stroke-width="2"/><text x="${x}" y="${i && REVENUE_WON[i] < REVENUE_WON[i - 1] ? y + 22 : y - 12}" text-anchor="middle" style="font:500 11px JetBrains Mono;fill:#073B4C">${short(REVENUE_WON[i])}</text>`).join('')}
+  <text x="-10" y="${H + 34}" text-anchor="end">Deals</text>
+  ${DEALS_WON.map((v, i) => { const x = L.points[i][0], h = (v / bmax) * BH; return `<rect x="${x - 14}" y="${H + 24 + BH - h}" width="28" height="${h}" rx="5" fill="#FFC145"/><text x="${x}" y="${H + 24 + BH - h + 15}" text-anchor="middle" style="font:600 11px JetBrains Mono;fill:#073B4C">${v}</text><text x="${x}" y="${H + BH + 46}" text-anchor="middle">${MONTHS[i]}</text>`; }).join('')}
+</svg>`;
+hero.innerHTML = `<div class="hl">
+  <div><div class="muted">Revenue won, last 12 months</div><div class="big">${money(sum(REVENUE_WON))}</div></div>
+  <div><div class="muted">Deals won</div><div class="mid">${sum(DEALS_WON)}</div></div>
+  <div><div class="muted">Expected revenue</div><div class="mid" style="color:var(--green-text)">${money(exp)}</div></div>
+  <p class="accent">November was the best month of the year.</p></div>${svg}`;
+
+// Pipeline now: one track per open stage, full value with the expected part darker
+const vmax = Math.max(...OPEN.map((k) => valueOf(dealsIn(k))));
+pipe.innerHTML = `<div style="display:flex;justify-content:space-between"><h2>Open pipeline</h2><b class="num">${money(openVal)}</b></div>
+${OPEN.map((k) => { const ds = dealsIn(k), v = valueOf(ds), e = expectedOf(ds); return `<div class="stage"><div class="t"><span>${k} <span class="muted">${ds.length} deals</span></span><span class="num">${money(v)}</span></div>
+<div class="track"><i style="width:${(v / vmax) * 100}%;background:${stage(k).color}"></i><b style="width:${(e / vmax) * 100}%"></b></div></div>`; }).join('')}
+<div class="key"><span><i style="background:#06D6A0"></i>Value</span><span><i style="background:rgb(7 59 76 / 45%)"></i>Expected revenue</span></div>`;
+
+// Funnel as steps
+const fmax = FUNNEL[0].value;
+funnel.innerHTML = `<h2>Sales funnel</h2><p class="muted" style="font-size:13px">Value that reached each stage</p><div class="steps">${FUNNEL.map((f) => `<div><span class="num">${short(f.value)}</span><span style="height:${(f.value / fmax) * 120}px;background:${stage(f.key).color}"></span><small>${f.key}</small></div>`).join('')}</div>`;
+
+// Bottom: follow-ups and recent activity as compact tables
+bottom.innerHTML = `<section class="panel"><div style="display:flex;justify-content:space-between"><h2>Follow-ups</h2><span class="muted" style="font-size:13px"><span class="pill late">3 overdue</span> 4 due this week</span></div><table>${FOLLOW_UPS.map((f) => { const d = daysFrom(f.due); return `<tr class="${d < 0 ? 'over' : ''}"><td style="width:30px"><div class="box"></div></td><td>${f.text}</td><td><a>${f.link}</a></td><td class="r">${d < 0 ? `${-d} day${d < -1 ? 's' : ''} late` : d === 1 ? 'Tomorrow' : fmtDate(f.due)}</td></tr>`; }).join('')}</table></section>
+<section class="panel"><h2>Recent activity</h2><table>${ACTIVITY.map((a) => `<tr><td style="width:40px"><div class="ic">${icon(a.type, 14)}</div></td><td>${a.text}</td><td><a>${a.link}</a></td><td class="r muted">${a.when}</td></tr>`).join('')}</table></section>`;
+</script>
+</body>
+</html>

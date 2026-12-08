@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup D: C dashboard with B pipeline, pipeline</title>
+<link rel="stylesheet" href="c-topbar.css">
+<style>
+  .top { display: flex; align-items: end; justify-content: space-between; margin-bottom: 22px; }
+  .sub { color: var(--muted); }
+  .summary { display: grid; grid-template-columns: auto auto 1fr; gap: 36px; align-items: center; margin-bottom: 22px; }
+  .summary .l { font-size: 13px; color: var(--muted); }
+  .summary .v { font: 600 24px var(--mono); letter-spacing: -0.02em; }
+  .share { display: flex; height: 12px; border-radius: 99px; overflow: hidden; gap: 3px; }
+  .board { display: grid; grid-template-columns: repeat(6, minmax(200px, 1fr)); gap: 14px; }
+  .col { display: flex; flex-direction: column; gap: 10px; }
+  .col header { border-radius: 14px; padding: 12px 14px; }
+  .col header .t { display: flex; justify-content: space-between; font-weight: 600; }
+  .col header .t span { font: 500 12px var(--mono); }
+  .col header .v { font: 600 17px var(--mono); margin-top: 6px; }
+  .col header .e { font-size: 12px; opacity: .8; }
+  .card { background: #fff; border-radius: 14px; padding: 13px 14px 12px; box-shadow: var(--shadow); display: grid; gap: 3px; }
+  .card.isLate { background: #fdf1f4; }
+  .card .n { font-weight: 600; line-height: 1.3; }
+  .card .o { color: var(--muted); font-size: 13px; }
+  .card .vrow { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; }
+  .card .vrow b { font: 600 15px var(--mono); }
+  .meter { height: 5px; background: #e4ecee; border-radius: 99px; overflow: hidden; margin: 6px 0 4px; }
+  .meter i { display: block; height: 100%; border-radius: 99px; }
+  .card .d { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+  .card.isLate .d { color: var(--raspberry-text); font-weight: 600; }
+  .card.drag { transform: rotate(-2deg) translateY(-4px); box-shadow: 0 16px 36px rgb(7 59 76 / 22%); }
+  .ghost { border-radius: 14px; height: 104px; background: rgb(17 138 178 / 10%); border: 2px dashed rgb(17 138 178 / 40%); }
+  .addc { border: 2px dashed rgb(7 59 76 / 14%); background: transparent; color: var(--muted); font: 500 13px 'Instrument Sans'; display: flex; gap: 6px; align-items: center; justify-content: center; padding: 10px; border-radius: 14px; }
+</style>
+</head>
+<body>
+<header class="bar" id="bar"></header>
+<main>
+  <div class="top">
+    <div><h1>Pipeline</h1><p class="sub">Drag a card to change its stage. Figures update as you drop.</p></div>
+  </div>
+  <div class="summary" id="summary"></div>
+  <div class="board" id="board"></div>
+</main>
+<script src="data.js"></script>
+<script>
+bar.innerHTML = `<div class="mark"><i></i>Accountable</div><nav class="tabs">${NAV.map(([k, l]) => `<a class="${k === 'pipeline' ? 'on' : ''}">${icon(k, 16)}${l}</a>`).join('')}</nav>
+<div class="right"><div class="search">${icon('search', 16)}Search deals</div><button class="btn">${icon('plus', 16)}Add deal</button></div>`;
+const openVal = valueOf(openDeals);
+summary.innerHTML = `<div><div class="l">Open pipeline</div><div class="v">${money(openVal)}</div></div>
+<div><div class="l">Expected revenue</div><div class="v" style="color:var(--green-text)">${money(expectedOf(openDeals))}</div></div>
+<div><div class="l" style="margin-bottom:8px">Share of open value by stage</div><div class="share">${OPEN.map((k) => `<i style="flex:${valueOf(dealsIn(k))};background:${stage(k).color}"></i>`).join('')}</div></div>`;
+
+const head = (s, ds) => {
+  const dark = ['Won', 'Negotiation'].includes(s.key);
+  const bg = s.key === 'Won' ? '#073B4C' : s.key === 'Lost' ? '#E4ECEE' : s.key === 'Negotiation' ? '#0E7699' : s.color;
+  return `<header style="background:${bg};color:${dark ? '#fff' : '#073B4C'}"><div class="t">${s.key}<span>${ds.length} deals</span></div>
+  <div class="v">${money(valueOf(ds))}</div><div class="e">Expected <span class="num">${money(expectedOf(ds))}</span></div></header>`;
+};
+const card = (d, cls = '') => `<div class="card ${d.late ? 'isLate' : ''} ${cls}"><span class="n">${d.name}</span><span class="o">${d.org}</span>
+  <div class="vrow"><b>${money(d.value)}</b><span class="num" style="font-size:12px">${d.prob}%</span></div>
+  <div class="meter"><i style="width:${d.prob}%;background:${stage(d.stage).color === '#073B4C' ? '#06D6A0' : stage(d.stage).color}"></i></div>
+  <div class="d"><span>${!d.close ? 'No close date' : (d.late ? 'Was due ' : 'Closes ') + fmtDate(d.close)}</span>${d.late ? '<span class="pill late">Late</span>' : ''}</div></div>`;
+
+board.innerHTML = STAGES.map((s) => {
+  const ds = dealsIn(s.key);
+  const cards = ds.map((d) => card(d, d.name === 'Guest Wi-Fi upgrade' ? 'drag' : ''));
+  if (s.key === 'Proposal') cards.splice(2, 0, '<div class="ghost"></div>');
+  return `<section class="col">${head(s, ds)}${cards.join('')}<button class="addc">${icon('plus', 14)}Add deal</button></section>`;
+}).join('');
+</script>
+</body>
+</html>

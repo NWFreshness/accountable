@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup B: Midnight rail, dashboard</title>
+<link rel="stylesheet" href="b-rail.css">
+<style>
+  .serif { font: italic 24px 'Instrument Serif', serif; color: var(--muted); }
+  .hero { background: var(--ink); color: var(--mist); border-radius: 22px; padding: 28px 30px 22px; display: grid; grid-template-columns: 270px 1fr; gap: 32px; margin-bottom: 24px; }
+  .figs { display: grid; gap: 18px; align-content: start; }
+  .figs .l { font-size: 13px; opacity: .8; }
+  .figs .v { font: 600 30px var(--mono); color: #fff; letter-spacing: -0.02em; }
+  .figs .v.big { font-size: 40px; color: var(--green); }
+  .figs .s { font-size: 13px; opacity: .7; }
+  .hero h2 { color: #fff; font-size: 16px; font-weight: 600; margin-bottom: 2px; }
+  .hero svg text { font: 13px 'Instrument Sans'; fill: var(--mist); }
+  .hero svg .v { font: 600 15px 'JetBrains Mono'; fill: #fff; }
+  .row { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; margin-bottom: 24px; }
+  .s8 { grid-column: span 8; } .s4 { grid-column: span 4; } .s7 { grid-column: span 7; } .s5 { grid-column: span 5; }
+  .ph { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+  .key { display: flex; gap: 16px; font-size: 13px; color: var(--muted); }
+  .key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  svg text { font: 12px 'Instrument Sans'; fill: rgb(7 59 76 / 60%); }
+  .donut { display: grid; justify-items: center; gap: 16px; }
+  .dl { width: 100%; display: grid; gap: 8px; font-size: 13px; }
+  .dl div { display: grid; grid-template-columns: 12px 1fr auto; gap: 10px; align-items: center; }
+  .dl i { width: 10px; height: 10px; border-radius: 50%; }
+  .grp { font-size: 13px; font-weight: 600; margin: 12px 0 6px; display: flex; gap: 8px; align-items: center; }
+  .grp.over { color: var(--raspberry-text); }
+  .fu { display: grid; grid-template-columns: 20px 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; }
+  .fu.over { background: rgb(239 71 111 / 8%); }
+  .fu + .fu { margin-top: 4px; }
+  .fu a, .tl a { color: #0e7699; font-weight: 500; }
+  .box { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid rgb(7 59 76 / 35%); background: #fff; }
+  .when { font-size: 13px; color: var(--muted); text-align: right; }
+  .over .when { color: var(--raspberry-text); font-weight: 600; }
+  .tl { position: relative; margin-top: 6px; }
+  .tl::before { content: ''; position: absolute; left: 13px; top: 8px; bottom: 8px; width: 2px; background: var(--line); }
+  .tl > div { position: relative; display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 7px 0; }
+  .tl .dot { width: 28px; height: 28px; border-radius: 50%; background: #e4ecee; display: grid; place-items: center; }
+  .tl .dot.stage { background: var(--green); }
+  .tl small { color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<nav class="rail" id="nav"></nav>
+<main>
+  <div class="top">
+    <div><h1>Dashboard</h1><p class="serif">Tuesday 8 December, and 3 follow-ups are overdue.</p></div>
+    <button class="btn" id="add"></button>
+  </div>
+  <section class="hero" id="hero"></section>
+  <div class="row" id="r2"></div>
+  <div class="row" id="r3"></div>
+</main>
+<script src="data.js"></script>
+<script>
+nav.innerHTML = `<div class="logo">A</div>` + NAV.map(([k, l]) => `<a class="${k === 'dashboard' ? 'on' : ''}">${icon(k, 20)}${l}</a>`).join('');
+add.innerHTML = icon('plus', 16) + 'Add deal';
+const openVal = valueOf(openDeals), exp = expectedOf(openDeals);
+
+// Hero: key figures, then the funnel as a band that narrows from New to Won.
+const W = 960, H = 250, topY = 64, fmax = FUNNEL[0].value, bw = 16, step = (W - bw - 120) / (FUNNEL.length - 1);
+const heroColor = (k) => (k === 'Won' ? '#CDD8DB' : stage(k).color);
+const band = FUNNEL.map((f, i) => ({ ...f, x: i * step + 8, h: (f.value / fmax) * (H - topY - 8) }));
+const mid = topY + (H - topY) / 2;
+let river = '';
+band.forEach((b, i) => {
+  const n = band[i + 1];
+  if (n) river += `<path d="M${b.x + bw} ${mid - b.h / 2} C${b.x + step * 0.55} ${mid - b.h / 2}, ${n.x - step * 0.45} ${mid - n.h / 2}, ${n.x} ${mid - n.h / 2} L${n.x} ${mid + n.h / 2} C${n.x - step * 0.45} ${mid + n.h / 2}, ${b.x + step * 0.55} ${mid + b.h / 2}, ${b.x + bw} ${mid + b.h / 2} Z" fill="${heroColor(b.key)}" opacity=".32"/>`;
+  river += `<rect x="${b.x}" y="${mid - b.h / 2}" width="${bw}" height="${b.h}" rx="5" fill="${heroColor(b.key)}"/>
+    <text x="${b.x}" y="18">${b.key}</text><text x="${b.x}" y="40" class="v">${short(b.value)}</text><text x="${b.x + 76}" y="40" style="opacity:.7">${Math.round((b.value / fmax) * 100)}%</text>`;
+});
+hero.innerHTML = `<div class="figs">
+  <div><div class="l">Expected revenue</div><div class="v big">${money(exp)}</div><div class="s">From ${openDeals.length} open deals worth ${money(openVal)}</div></div>
+  <div><div class="l">Revenue won, last 12 months</div><div class="v">${money(sum(REVENUE_WON))}</div></div>
+  <div><div class="l">Deals won, last 12 months</div><div class="v">${sum(DEALS_WON)}</div></div>
+</div>
+<div><h2>Sales funnel</h2><p style="font-size:13px;opacity:.7;margin-bottom:8px">Value that reached each stage. Won covers the last 12 months.</p>
+<svg viewBox="0 0 ${W} ${H}" width="100%">${river}</svg></div>`;
+
+// Combined chart: revenue won (line) over deals won (bars)
+const CW = 780, CH = 330, L = linePath(REVENUE_WON, CW, CH, 30), dmax = 6;
+const slot = (CW - 60) / 11;
+const combo = `<svg viewBox="-50 -10 ${CW + 90} ${CH + 40}" width="100%">
+  ${[0, 50000, 100000].map((t) => { const y = CH - (t / L.max) * CH; return `<line x1="0" x2="${CW}" y1="${y}" y2="${y}" stroke="rgb(7 59 76 / 8%)"/><text x="-10" y="${y + 4}" text-anchor="end">${short(t)}</text>`; }).join('')}
+  ${[0, 2, 4, 6].map((t) => `<text x="${CW + 12}" y="${CH - (t / dmax) * CH + 4}">${t}</text>`).join('')}
+  ${DEALS_WON.map((v, i) => { const x = 30 + i * slot - 13, h = (v / dmax) * CH; return `<rect x="${x}" y="${CH - h}" width="26" height="${h}" rx="6" fill="#FFC145" opacity=".85"/><text x="${x + 13}" y="${CH + 22}" text-anchor="middle">${MONTHS[i]}</text>`; }).join('')}
+  <path d="${L.line}" fill="none" stroke="#037A5B" stroke-width="3" stroke-linejoin="round"/>
+  ${L.points.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#06D6A0" stroke="#fff" stroke-width="2"/>`).join('')}
+</svg>`;
+
+// Donut: open pipeline by stage
+const R = 78, C = 2 * Math.PI * R;
+let off = 0;
+const arcs = OPEN.map((k) => { const v = valueOf(dealsIn(k)), len = (v / openVal) * C, a = `<circle r="${R}" cx="100" cy="100" fill="none" stroke="${stage(k).color}" stroke-width="26" stroke-dasharray="${len - 3} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 100 100)"/>`; off += len; return a; }).join('');
+r2.innerHTML = `<section class="panel s8"><div class="ph"><h2>Revenue and deals won</h2><div class="key"><span><i style="background:#037A5B"></i>Revenue won</span><span><i style="background:#FFC145"></i>Deals won</span></div></div>${combo}</section>
+<section class="panel s4"><div class="ph"><h2>Open pipeline</h2><span class="sub" style="font-size:13px">${openDeals.length} deals</span></div><div class="donut">
+<svg width="200" height="200">${arcs}<text x="100" y="96" text-anchor="middle" style="font:600 20px JetBrains Mono;fill:#073B4C">${short(openVal)}</text><text x="100" y="118" text-anchor="middle">open value</text></svg>
+<div class="dl">${OPEN.map((k) => `<div><i style="background:${stage(k).color}"></i><span>${k} <span class="sub">${dealsIn(k).length} deals</span></span><span class="num">${money(valueOf(dealsIn(k)))}</span></div>`).join('')}</div></div></section>`;
+
+// Follow-ups grouped, and recent activity as a timeline
+const fu = (f) => { const d = daysFrom(f.due); return `<div class="fu ${d < 0 ? 'over' : ''}"><span class="box"></span><div>${f.text}<br><a>${f.link}</a></div><div class="when">${d < 0 ? `${-d} day${d < -1 ? 's' : ''} late` : d === 1 ? 'Tomorrow' : fmtDate(f.due)}</div></div>`; };
+const over = FOLLOW_UPS.filter((f) => daysFrom(f.due) < 0), soon = FOLLOW_UPS.filter((f) => daysFrom(f.due) >= 0);
+r3.innerHTML = `<section class="panel s7"><div class="ph"><h2>Follow-ups</h2><span class="sub" style="font-size:13px">Overdue and next 7 days</span></div>
+<div class="grp over"><span class="pill late">Overdue</span>${over.length} to catch up on</div>${over.map(fu).join('')}
+<div class="grp">This week</div>${soon.map(fu).join('')}</section>
+<section class="panel s5"><div class="ph"><h2>Recent activity</h2></div><div class="tl">${ACTIVITY.map((a) => `<div><span class="dot ${a.type}">${icon(a.type, 14)}</span><div>${a.text}<br><a>${a.link}</a> <small>${a.when}</small></div></div>`).join('')}</div></section>`;
+</script>
+</body>
+</html>

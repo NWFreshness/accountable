@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup A: Panels, dashboard</title>
+<link rel="stylesheet" href="a-panels.css">
+<style>
+  .tile { grid-column: span 3; }
+  .tile .fig { font: 600 30px var(--mono); letter-spacing: -0.02em; margin: 6px 0 8px; }
+  .tile .sub { font-size: 13px; color: var(--muted); }
+  .tile .sub b { color: var(--green-text); font-weight: 600; }
+  .span8 { grid-column: span 8; } .span4 { grid-column: span 4; } .span6 { grid-column: span 6; }
+  svg text { font: 12px 'Instrument Sans'; fill: rgb(7 59 76 / 60%); }
+  .stack { display: flex; height: 34px; border-radius: 8px; overflow: hidden; margin: 6px 0 18px; }
+  .legend { display: grid; gap: 10px; }
+  .legend div { display: grid; grid-template-columns: 12px 1fr auto auto; gap: 10px; align-items: center; font-size: 13px; }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; }
+  .legend .num { text-align: right; }
+  .funnel { display: grid; gap: 8px; }
+  .funnel .row { display: grid; grid-template-columns: 96px 1fr 120px; align-items: center; gap: 12px; font-size: 13px; }
+  .funnel .bar { height: 30px; border-radius: 7px; margin: 0 auto; }
+  .funnel .num { text-align: right; }
+  .list { display: grid; }
+  .list .row { display: grid; grid-template-columns: 22px 1fr auto; gap: 12px; padding: 10px 0; align-items: center; border-bottom: 1px solid var(--line); }
+  .list .row:last-child { border-bottom: 0; }
+  .list a { color: #0e7699; text-decoration: none; font-weight: 500; }
+  .box { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid rgb(7 59 76 / 35%); }
+  .due { font-size: 13px; color: var(--muted); text-align: right; }
+  .due.over { color: var(--raspberry-text); font-weight: 600; }
+  .ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--bg); }
+  .list.act .row { grid-template-columns: 30px 1fr auto; }
+</style>
+</head>
+<body>
+<nav class="side" id="nav"></nav>
+<main>
+  <div class="head">
+    <div><h1>Dashboard</h1><p class="greet">Tuesday 8 December. Here is where sales stand.</p></div>
+    <button class="btn" id="add"></button>
+  </div>
+  <div class="grid" id="grid"></div>
+</main>
+<script src="data.js"></script>
+<script>
+nav.innerHTML = `<div class="brand"><i>A</i>Accountable</div>` + NAV.map(([k, l]) => `<a class="${k === 'dashboard' ? 'on' : ''}">${icon(k)}${l}</a>`).join('');
+add.innerHTML = icon('plus', 16) + 'Add deal';
+
+const openVal = valueOf(openDeals), exp = expectedOf(openDeals);
+const spark = (vals, color) => { const p = linePath(vals, 120, 28); return `<svg width="120" height="30"><path d="${p.line}" fill="none" stroke="${color}" stroke-width="2"/></svg>`; };
+const tiles = [
+  ['Open pipeline', money(openVal), `${openDeals.length} open deals`],
+  ['Expected revenue', money(exp), 'Value times probability of close'],
+  ['Revenue won, 12 months', money(sum(REVENUE_WON)), `Best month: <b>November</b>`, spark(REVENUE_WON, '#06D6A0')],
+  ['Deals won, 12 months', sum(DEALS_WON), `Average deal ${money(sum(REVENUE_WON) / sum(DEALS_WON))}`, spark(DEALS_WON, '#FFC145')],
+];
+let html = tiles.map(([l, f, s, sp = '']) => `<section class="panel tile"><div class="label">${l}</div><div style="display:flex;justify-content:space-between;align-items:end"><div class="fig">${f}</div>${sp}</div><div class="sub">${s}</div></section>`).join('');
+
+// Line chart: revenue won by month
+const W = 760, H = 230, L = linePath(REVENUE_WON, W, H, 12);
+const ticks = [0, 50000, 100000, 150000].filter((t) => t < L.max);
+html += `<section class="panel span8"><h2>Revenue won <small>By close date, Jan to Dec 2026</small></h2>
+<svg viewBox="-56 -56 ${W + 66} ${H + 82}" width="100%">
+  <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#06D6A0" stop-opacity=".28"/><stop offset="1" stop-color="#06D6A0" stop-opacity="0"/></linearGradient></defs>
+  ${ticks.map((t) => { const y = H - (t / L.max) * H; return `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="rgb(7 59 76 / 8%)"/><text x="-10" y="${y + 4}" text-anchor="end" class="num">${short(t)}</text>`; }).join('')}
+  <path d="${L.area}" fill="url(#g)"/>
+  <path d="${L.line}" fill="none" stroke="#06D6A0" stroke-width="2.5" stroke-linejoin="round"/>
+  ${L.points.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i === 10 ? 5 : 3}" fill="#fff" stroke="#06D6A0" stroke-width="2"/><text x="${x}" y="${H + 22}" text-anchor="middle">${MONTHS[i]}</text>`).join('')}
+  <g transform="translate(${L.points[10][0] - 70},${L.points[10][1] - 52})"><rect width="140" height="40" rx="8" fill="#073B4C"/><text x="12" y="17" style="fill:#CDD8DB;font-size:11px">November</text><text x="12" y="32" style="fill:#fff;font:600 13px JetBrains Mono">${money(REVENUE_WON[10])}</text></g>
+</svg></section>`;
+
+// Pipeline by stage: stacked bar
+html += `<section class="panel span4"><h2>Pipeline by stage <small class="num">${money(openVal)}</small></h2>
+<div class="stack">${OPEN.map((k) => `<div style="flex:${valueOf(dealsIn(k))};background:${stage(k).color}"></div>`).join('')}</div>
+<div class="legend">${OPEN.map((k) => `<div><i style="background:${stage(k).color}"></i>${k}<span class="label">${dealsIn(k).length} deals</span><span class="num">${money(valueOf(dealsIn(k)))}</span></div>`).join('')}
+<div style="border-top:1px solid var(--line);padding-top:10px"><i></i><b>Expected revenue</b><span></span><b class="num">${money(exp)}</b></div></div></section>`;
+
+// Bar chart: deals won by month
+const BW = 520, BH = 190, bmax = Math.max(...DEALS_WON) + 1;
+html += `<section class="panel span6"><h2>Deals won <small>By month</small></h2>
+<svg viewBox="0 0 ${BW} ${BH + 26}" width="100%">${DEALS_WON.map((v, i) => { const w = 26, x = 12 + i * ((BW - 24) / 12) + 6, h = (v / bmax) * BH; return `<rect x="${x}" y="${BH - h}" width="${w}" height="${h}" rx="6" fill="#FFC145"/><text x="${x + w / 2}" y="${BH - h - 7}" text-anchor="middle" class="num" style="fill:#073B4C;font-weight:600">${v}</text><text x="${x + w / 2}" y="${BH + 20}" text-anchor="middle">${MONTHS[i]}</text>`; }).join('')}</svg></section>`;
+
+// Funnel
+const fmax = FUNNEL[0].value;
+html += `<section class="panel span6"><h2>Sales funnel <small>Value that reached each stage</small></h2><div class="funnel">${FUNNEL.map((f) => `<div class="row"><span>${f.key}</span><div class="bar" style="width:${(f.value / fmax) * 100}%;background:${stage(f.key).color}"></div><span class="num">${short(f.value)} <span class="label">${Math.round((f.value / fmax) * 100)}%</span></span></div>`).join('')}</div></section>`;
+
+// Follow-ups
+html += `<section class="panel span6"><h2>Follow-ups <small>3 overdue, 4 this week</small></h2><div class="list">${FOLLOW_UPS.map((f) => { const d = daysFrom(f.due); return `<div class="row"><span class="box"></span><div>${f.text}<br><a>${f.link}</a></div><div class="due ${d < 0 ? 'over' : ''}">${d < 0 ? `<span class="pill late">Overdue</span><br>${-d} day${d < -1 ? 's' : ''} late` : fmtDate(f.due) + (d === 1 ? ', tomorrow' : '')}</div></div>`; }).join('')}</div></section>`;
+
+// Recent activity
+html += `<section class="panel span6"><h2>Recent activity</h2><div class="list act">${ACTIVITY.map((a) => `<div class="row"><span class="ic">${icon(a.type, 15)}</span><div>${a.text}<br><a>${a.link}</a></div><span class="due">${a.when}</span></div>`).join('')}</div></section>`;
+grid.innerHTML = html;
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup A: Panels, pipeline</title>
+<link rel="stylesheet" href="a-panels.css">
+<style>
+  .totals { display: flex; gap: 28px; align-items: center; }
+  .totals .search { width: 220px; }
+  .totals > div:not(.search) { display: grid; }
+  .totals b { font: 600 20px var(--mono); }
+  .board { display: grid; grid-template-columns: repeat(6, minmax(200px, 1fr)); gap: 16px; overflow-x: auto; padding-bottom: 8px; }
+  .col { background: #e4ecee; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .col header { padding: 4px 4px 6px; }
+  .col header .t { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .col header .t i { width: 10px; height: 10px; border-radius: 50%; }
+  .col header .t span { margin-left: auto; font: 500 12px var(--mono); color: var(--muted); }
+  .col header .v { font-size: 13px; margin-top: 4px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; }
+  .card { background: #fff; border-radius: 10px; padding: 12px 14px; box-shadow: var(--shadow); display: grid; gap: 4px; }
+  .card .n { font-weight: 600; }
+  .card .o { color: var(--muted); font-size: 13px; }
+  .card .f { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 13px; }
+  .card .d { color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .card .d.lt { color: var(--raspberry-text); font-weight: 600; }
+  .card.drag { transform: rotate(2deg); box-shadow: 0 12px 30px rgb(7 59 76 / 20%); }
+  .ghost { border: 2px dashed rgb(7 59 76 / 22%); border-radius: 10px; height: 92px; }
+  .addc { border: 0; background: transparent; color: var(--muted); font: 500 13px 'Instrument Sans'; display: flex; gap: 6px; align-items: center; padding: 6px 4px; }
+</style>
+</head>
+<body>
+<nav class="side" id="nav"></nav>
+<main>
+  <div class="head">
+    <h1>Pipeline</h1>
+    <div class="totals" id="totals"></div>
+  </div>
+  <div class="board" id="board"></div>
+</main>
+<script src="data.js"></script>
+<script>
+nav.innerHTML = `<div class="brand"><i>A</i>Accountable</div>` + NAV.map(([k, l]) => `<a class="${k === 'pipeline' ? 'on' : ''}">${icon(k)}${l}</a>`).join('');
+totals.innerHTML = `<div><span class="label">Open pipeline</span><b>${money(valueOf(openDeals))}</b></div><div><span class="label">Expected revenue</span><b>${money(expectedOf(openDeals))}</b></div><div class="search">${icon('search', 16)}Search deals</div><button class="btn">${icon('plus', 16)}Add deal</button>`;
+
+const card = (d, cls = '') => `<div class="card ${cls}"><span class="n">${d.name}</span><span class="o">${d.org}</span>
+  <div class="f"><b class="num">${money(d.value)}</b><span class="num label">${d.prob}%</span></div>
+  <div class="d ${d.late ? 'lt' : ''}"><span>${!d.close ? 'No close date' : (d.late ? 'Was due ' : 'Closes ') + fmtDate(d.close)}</span>${d.late ? '<span class="pill late">Late</span>' : ''}</div></div>`;
+
+board.innerHTML = STAGES.map((s) => {
+  const ds = dealsIn(s.key);
+  let cards = ds.map((d) => card(d, d.name === 'Route optimisation' ? 'drag' : ''));
+  if (s.key === 'Negotiation') cards.splice(1, 0, '<div class="ghost"></div>'); // drop placeholder while dragging
+  return `<section class="col"><header><div class="t"><i style="background:${s.color}"></i>${s.key}<span>${ds.length}</span></div>
+    <div class="v"><span class="num">${money(valueOf(ds))}</span><span class="label">exp. <span class="num">${money(expectedOf(ds))}</span></span></div></header>
+    ${cards.join('')}<button class="addc">${icon('plus', 14)}Add deal</button></section>`;
+}).join('');
+</script>
+</body>
+</html>

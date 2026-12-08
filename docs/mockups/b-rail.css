@@ -1,0 +1,35 @@
+/* Variant B, "Midnight rail": a narrow Midnight icon rail, and the funnel as a flowing band across the top of the dashboard. */
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f0f4f5;
+  --ink: #073b4c;
+  --mist: #cdd8db;
+  --muted: rgb(7 59 76 / 65%);
+  --line: rgb(7 59 76 / 8%);
+  --green: #06d6a0;
+  --green-text: #037a5b;
+  --raspberry-text: #c8264d;
+  --shadow: 0 1px 2px rgb(7 59 76 / 6%), 0 6px 20px rgb(7 59 76 / 7%);
+  --mono: 'JetBrains Mono', monospace;
+}
+* { box-sizing: border-box; margin: 0; }
+body { font: 14px/1.45 'Instrument Sans', sans-serif; color: var(--ink); background: var(--bg); display: flex; min-height: 100vh; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+.rail { width: 92px; flex: none; background: var(--ink); color: var(--mist); display: flex; flex-direction: column; align-items: center; padding: 20px 0; gap: 6px; }
+.rail .logo { width: 40px; height: 40px; border-radius: 12px; background: var(--green); color: var(--ink); display: grid; place-items: center; font-weight: 700; font-size: 20px; margin-bottom: 18px; }
+.rail a { width: 76px; display: grid; justify-items: center; gap: 4px; padding: 10px 0; border-radius: 12px; font-size: 11.5px; font-weight: 500; }
+.rail a.on { background: rgb(6 214 160 / 18%); color: #fff; }
+.rail a.on svg { color: var(--green); }
+
+main { flex: 1; min-width: 0; padding: 28px 36px 40px; }
+.top { display: flex; align-items: end; justify-content: space-between; margin-bottom: 22px; gap: 20px; }
+h1 { font-size: 30px; font-weight: 600; letter-spacing: -0.015em; }
+.sub { color: var(--muted); }
+.btn { border: 0; border-radius: 10px; padding: 10px 16px; font: 600 14px 'Instrument Sans'; background: var(--green); color: var(--ink); display: inline-flex; gap: 8px; align-items: center; }
+.search { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 10px; padding: 9px 12px; color: var(--muted); width: 240px; }
+.panel { background: #fff; border-radius: 18px; box-shadow: var(--shadow); padding: 22px 24px; }
+.panel h2 { font-size: 16px; font-weight: 600; }
+.pill { display: inline-block; border-radius: 99px; padding: 2px 9px; font-size: 12px; font-weight: 600; }
+.late { background: var(--raspberry-text); color: #fff; }

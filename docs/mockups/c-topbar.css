@@ -1,0 +1,37 @@
+/* Variant C, "Top bar": navigation across the top, content full width, the revenue chart leads the dashboard. */
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f0f4f5;
+  --ink: #073b4c;
+  --muted: rgb(7 59 76 / 65%);
+  --line: rgb(7 59 76 / 8%);
+  --tint: #e4ecee;
+  --green: #06d6a0;
+  --green-text: #037a5b;
+  --raspberry-text: #c8264d;
+  --shadow: 0 1px 2px rgb(7 59 76 / 5%), 0 3px 12px rgb(7 59 76 / 5%);
+  --mono: 'JetBrains Mono', monospace;
+}
+* { box-sizing: border-box; margin: 0; }
+body { font: 14px/1.45 'Instrument Sans', sans-serif; color: var(--ink); background: var(--bg); }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+.bar { background: #fff; height: 64px; display: flex; align-items: center; gap: 28px; padding: 0 32px; box-shadow: var(--shadow); }
+.mark { font-weight: 700; font-size: 18px; display: flex; gap: 10px; align-items: center; }
+.mark i { width: 28px; height: 28px; border-radius: 50%; background: conic-gradient(var(--green) 0 50%, #ffc145 0 75%, #f78c6b 0); }
+.tabs { display: flex; gap: 4px; background: var(--bg); border-radius: 12px; padding: 4px; }
+.tabs a { padding: 7px 14px; border-radius: 9px; color: var(--muted); font-weight: 500; display: flex; gap: 8px; align-items: center; }
+.tabs a.on { background: var(--ink); color: #fff; }
+.tabs a.on svg { color: var(--green); }
+.bar .right { margin-left: auto; display: flex; gap: 12px; align-items: center; }
+.search { display: flex; align-items: center; gap: 8px; background: var(--bg); border-radius: 10px; padding: 8px 12px; color: var(--muted); width: 260px; }
+.btn { border: 0; border-radius: 10px; padding: 9px 16px; font: 600 14px 'Instrument Sans'; background: var(--green); color: var(--ink); display: inline-flex; gap: 8px; align-items: center; }
+
+main { padding: 28px 32px 40px; }
+h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.01em; }
+.muted { color: var(--muted); }
+.panel { background: #fff; border-radius: 16px; box-shadow: var(--shadow); padding: 22px 24px; }
+.panel h2 { font-size: 15px; font-weight: 600; }
+.pill { display: inline-block; border-radius: 99px; padding: 2px 9px; font-size: 12px; font-weight: 600; }
+.late { background: var(--raspberry-text); color: #fff; }
