@@ -90,7 +90,6 @@ function NotFound({ what, to }: { what: string; to: string }) {
 export function OrganizationPage() {
   const navigate = useNavigate()
   const { data: o, isError } = useRecord<OrganizationDetail>('organizations')
-  const [adding, setAdding] = useState<'contact' | 'deal' | null>(null)
   if (isError) return <NotFound what="organization" to="/organizations" />
   if (!o) return null
   return (
@@ -112,25 +111,15 @@ export function OrganizationPage() {
         </section>
         <div className="side">
           <section aria-labelledby="org-contacts">
-            <div className="panel-head">
-              <h2 id="org-contacts" style={{ fontSize: 17 }}>Contacts</h2>
-              <button type="button" className="btn" onClick={() => setAdding('contact')}>Add contact</button>
-            </div>
+            <h2 id="org-contacts" style={{ fontSize: 17, marginBottom: 8 }}>Contacts</h2>
             <DataTable data={o.contacts} columns={contactColumns.slice(0, 2).concat(contactColumns.slice(3))} noun="contacts" search={false} onOpen={(c) => navigate(`/contacts/${c.id}`)} />
           </section>
           <section aria-labelledby="org-deals">
-            <div className="panel-head">
-              <h2 id="org-deals" style={{ fontSize: 17 }}>Deals</h2>
-              <button type="button" className="btn" onClick={() => setAdding('deal')}>Add deal</button>
-            </div>
+            <h2 id="org-deals" style={{ fontSize: 17, marginBottom: 8 }}>Deals</h2>
             <DataTable data={o.deals} columns={dealColumns.filter((c) => c.id !== 'organization')} noun="deals" search={false} onOpen={(d) => navigate(`/deals/${d.id}`)} />
           </section>
         </div>
       </div>
-      <RecordDialog open={adding !== null} onOpenChange={() => setAdding(null)} title={adding === 'deal' ? 'Add deal' : 'Add contact'}>
-        {adding === 'contact' && <ContactForm organizationId={o.id} onDone={() => setAdding(null)} />}
-        {adding === 'deal' && <DealForm organizationId={o.id} onDone={() => setAdding(null)} />}
-      </RecordDialog>
     </RecordShell>
   )
 }

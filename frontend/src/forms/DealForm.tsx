@@ -16,12 +16,10 @@ export const STAGE_PROBABILITY: Record<Stage, number> = {
 type Props = {
   deal?: Deal
   stage?: Stage
-  organizationId?: number
-  contactId?: number
   onDone: (saved?: Deal) => void
 }
 
-export function DealForm({ deal: d, stage, organizationId, contactId, onDone }: Props) {
+export function DealForm({ deal: d, stage, onDone }: Props) {
   const orgs = useQuery({ queryKey: ['organizations'], queryFn: () => api.get<Organization[]>('/organizations') })
   const contacts = useQuery({ queryKey: ['contacts'], queryFn: () => api.get<Contact[]>('/contacts') })
   const [chosenStage, setChosenStage] = useState<Stage>(d?.stage ?? stage ?? 'New')
@@ -87,7 +85,7 @@ export function DealForm({ deal: d, stage, organizationId, contactId, onDone }: 
       </div>
       <div className="row">
         <Field label="Organization" name="organization_id" errors={errors}>
-          <select key={loaded} id="f-organization_id" name="organization_id" defaultValue={d?.organization_id ?? organizationId ?? ''}>
+          <select key={loaded} id="f-organization_id" name="organization_id" defaultValue={d?.organization_id ?? ''}>
             <option value="">No organization</option>
             {orgs.data?.map((o) => (
               <option key={o.id} value={o.id}>
@@ -97,7 +95,7 @@ export function DealForm({ deal: d, stage, organizationId, contactId, onDone }: 
           </select>
         </Field>
         <Field label="Main contact" name="contact_id" errors={errors}>
-          <select key={loaded} id="f-contact_id" name="contact_id" defaultValue={d?.contact_id ?? contactId ?? ''}>
+          <select key={loaded} id="f-contact_id" name="contact_id" defaultValue={d?.contact_id ?? ''}>
             <option value="">No main contact</option>
             {contacts.data?.map((c) => (
               <option key={c.id} value={c.id}>

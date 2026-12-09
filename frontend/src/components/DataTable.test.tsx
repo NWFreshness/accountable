@@ -12,7 +12,7 @@ const data: Row[] = [
 const columns: Column<Row>[] = [
   { accessorKey: 'name', header: 'Name' },
   { accessorKey: 'city', header: 'City' },
-  { accessorKey: 'value', header: 'Value', meta: { right: true } },
+  { accessorKey: 'value', header: 'Value', meta: { right: true, text: (r) => '$' + r.value.toLocaleString('en-US') } },
 ]
 
 const names = () =>
@@ -65,6 +65,25 @@ describe('DataTable', () => {
     expect(onOpen).toHaveBeenCalledWith(data[2])
     expect(onEdit).toHaveBeenCalledWith(data[0])
     expect(onDelete).toHaveBeenCalledWith(data[1])
+    expect(onOpen).toHaveBeenCalledTimes(1)
+  })
+
+  it('searches the text a cell shows as well as its stored value', async () => {
+    render(<DataTable data={[...data, { id: 4, name: 'Delta', city: 'Hull', value: 48000 }]} columns={columns} noun="companies" />)
+    const box = screen.getByPlaceholderText('Search companies')
+    await userEvent.type(box, '$48,000')
+    expect(names()).toEqual(['Delta'])
+    await userEvent.clear(box)
+    await userEvent.type(box, '48000')
+    expect(names()).toEqual(['Delta'])
+  })
+
+  it('opens a row from the keyboard', async () => {
+    const onOpen = vi.fn()
+    render(<DataTable data={data} columns={columns} noun="companies" onOpen={onOpen} />)
+    screen.getByRole('button', { name: 'Bolt' }).focus()
+    await userEvent.keyboard('{Enter}')
+    expect(onOpen).toHaveBeenCalledWith(data[1])
     expect(onOpen).toHaveBeenCalledTimes(1)
   })
 })

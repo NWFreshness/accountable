@@ -18,6 +18,7 @@ export const contactColumns: Column<Contact>[] = [
     accessorKey: 'status',
     header: 'Status',
     sortFn: (a, b) => STATUS_ORDER[a.original.status] - STATUS_ORDER[b.original.status],
+    meta: { text: (c) => STATUS_LABEL[c.status] },
     cell: (i) => <StatusBadge status={i.getValue<Status>()} />,
   },
   { accessorFn: (c) => c.organization_name ?? '', id: 'organization', header: 'Organization' },

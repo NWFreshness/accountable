@@ -73,7 +73,7 @@ def test_changes_survive_a_restart(db_file, api):
     api.patch(f"organizations/{org['id']}", name="After", website="after.com")
     d = api.deal()
     api.c.delete(f"/api/deals/{d['id']}")
-    with TestClient(app) as again:  # a new engine on the same file
+    with TestClient(app, base_url="http://localhost") as again:  # a new engine on the same file
         orgs = again.get("/api/organizations").json()
         assert [(o["name"], o["website"]) for o in orgs] == [("After", "after.com")]
         assert again.get("/api/deals").json() == []
@@ -82,3 +82,7 @@ def test_changes_survive_a_restart(db_file, api):
 def test_empty_optional_text_is_saved_as_null(api):
     org = api.org("Acme", website="")
     assert org["website"] is None
+
+
+def test_unknown_activity_message_names_the_record(client):
+    assert client.delete("/api/activities/999").json()["detail"] == "No activity with id 999"

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Deal, Stage } from './api'
-import { columnTotals, layoutFrom, moveInLayout, openTotals } from './pipeline'
+import { columnTotals, layoutFrom, moveInLayout, openTotals, putBack } from './pipeline'
 
 const deal = (id: number, stage: Stage, value: number, probability: number, position: number): Deal => ({
   id, stage, value, probability, position, name: `Deal ${id}`, close_date: null,
@@ -55,5 +55,22 @@ describe('pipeline layout and totals', () => {
 
   it('an index past the end puts the card last', () => {
     expect(moveInLayout(layoutFrom(deals), 1, 'Proposal', 99).Proposal).toEqual([3, 1])
+  })
+
+  it('a refused move puts the card back where the server has it, keeping other moves', () => {
+    const server = layoutFrom(deals)
+    // Deal 2 moved to Proposal (refused); deal 1 moved to Won (still saving).
+    const shown = moveInLayout(moveInLayout(server, 2, 'Proposal', 0), 1, 'Won', 0)
+    const back = putBack(shown, server, 2)
+    expect(back.Proposal).toEqual([3])
+    expect(back.New).toEqual([2])
+    expect(back.Won).toEqual([1, 4])
+  })
+
+  it('a refused move goes back above the deal that followed it on the server', () => {
+    const server = layoutFrom([...deals, deal(5, 'New', 500, 10, 2)])
+    const back = putBack(moveInLayout(server, 1, 'Qualified', 0), server, 1)
+    expect(back.New).toEqual([1, 2, 5])
+    expect(back.Qualified).toEqual([])
   })
 })

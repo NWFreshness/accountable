@@ -56,7 +56,7 @@ def stage_change(
         changes["probability"] = sent_probability
     else:
         changes["probability"] = PROBABILITY[new_stage]
-    if new_stage in CLOSED_STAGES and (close_date is None or close_date > today()):
+    if closing_date(new_stage, close_date) != close_date:
         changes["close_date"] = today()
     conn.execute(
         insert(activities).values(
@@ -67,6 +67,18 @@ def stage_change(
             deal_id=deal["id"],
         )
     )
-    if new_stage == "Won" and contact_id is not None:
-        conn.execute(update(contacts).where(contacts.c.id == contact_id).values(status="customer"))
+    if new_stage == "Won":
+        make_customer(conn, contact_id)
     return changes
+
+
+def closing_date(stage: str, close_date: date | None) -> date | None:
+    """A Won or Lost deal's close date: an empty or future one becomes today (spec concern 4)."""
+    if stage in CLOSED_STAGES and (close_date is None or close_date > today()):
+        return today()
+    return close_date
+
+
+def make_customer(conn: Connection, contact_id: int | None) -> None:
+    if contact_id is not None:
+        conn.execute(update(contacts).where(contacts.c.id == contact_id).values(status="customer"))

@@ -1,5 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mockFetch, renderWithApp } from '../test-utils'
 import { ConfirmDelete, impactText } from './ConfirmDelete'
@@ -40,5 +41,25 @@ describe('ConfirmDelete', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onClose).toHaveBeenCalled()
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
+  })
+
+  it("does not show a failed delete's error on the next record", async () => {
+    mockFetch({
+      'GET /deals/3/delete-impact': { body: { activities: 0 } },
+      'DELETE /deals/3': { status: 500, body: { detail: 'Server error' } },
+      'GET /deals/4/delete-impact': { body: { activities: 0 } },
+    })
+    // Closing the first dialog opens one for another deal, as picking the next row would.
+    function Harness() {
+      const [record, setRecord] = useState({ id: 3, name: 'Big deal' })
+      return <ConfirmDelete kind="deal" record={record} onClose={() => setRecord({ id: 4, name: 'Other deal' })} />
+    }
+    renderWithApp(<Harness />)
+    await screen.findByText('Its 0 activities will be deleted.')
+    await userEvent.click(screen.getByRole('button', { name: 'Delete deal' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server error')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await screen.findByRole('alertdialog', { name: 'Delete Other deal?' })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

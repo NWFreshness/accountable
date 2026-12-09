@@ -9,6 +9,8 @@ from sqlalchemy.engine import Connection, Engine
 from . import rules
 from .db import activities, contacts, deals, organizations
 
+SINGULAR = {"organizations": "organization", "contacts": "contact", "deals": "deal", "activities": "activity"}
+
 
 def get_engine(request: Request) -> Engine:
     return request.app.state.engine
@@ -20,7 +22,7 @@ Eng = Annotated[Engine, Depends(get_engine)]
 def get_or_404(conn: Connection, table: Table, id: int) -> dict:
     row = conn.execute(select(table).where(table.c.id == id)).mappings().first()
     if row is None:
-        raise HTTPException(404, f"No {table.name[:-1]} with id {id}")
+        raise HTTPException(404, f"No {SINGULAR[table.name]} with id {id}")
     return dict(row)
 
 
@@ -29,7 +31,7 @@ def check_links(conn: Connection, values: dict) -> None:
     for field, table in (("organization_id", organizations), ("contact_id", contacts), ("deal_id", deals)):
         id = values.get(field)
         if id is not None and conn.execute(select(table.c.id).where(table.c.id == id)).first() is None:
-            raise HTTPException(422, [{"loc": ["body", field], "msg": f"No {table.name[:-1]} with id {id}"}])
+            raise HTTPException(422, [{"loc": ["body", field], "msg": f"No {SINGULAR[table.name]} with id {id}"}])
 
 
 def deal_rows(conn: Connection, *where) -> list[dict]:

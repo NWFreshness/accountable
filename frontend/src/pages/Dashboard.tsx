@@ -153,7 +153,7 @@ function Funnel({ data }: { data: Data }) {
   return (
     <section className="panel" aria-labelledby="funnel-title">
       <h2 id="funnel-title">Sales funnel</h2>
-      <p className="muted" style={{ fontSize: 13 }}>Value that reached each stage. Won covers the last 12 months.</p>
+      <p className="muted" style={{ fontSize: 13 }}>Value that reached each stage. Won counts every deal ever won, not only the last 12 months.</p>
       <div className="steps">
         {data.funnel.map((f) => (
           <div key={f.stage}>

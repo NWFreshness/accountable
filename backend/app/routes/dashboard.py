@@ -53,13 +53,14 @@ def dashboard(engine: Eng):
             }
             for s in rules.OPEN_STAGES
         ]
-        # Cumulative: a deal counts in its stage and every stage before it. Won deals (last 12 months)
-        # count in all; Lost deals are left out because where they were lost is not recorded.
+        # Cumulative: a deal counts in its stage and every stage before it. Every Won deal counts in
+        # all; Lost deals are left out because where they were lost is not recorded.
         won_value = sum(d["value"] for d in won)
+        all_won_value = sum(d["value"] for d in all_deals if d["stage"] == "Won")
         funnel = [
-            {"stage": s, "value": sum(st["value"] for st in stages[i:]) + won_value}
+            {"stage": s, "value": sum(st["value"] for st in stages[i:]) + all_won_value}
             for i, s in enumerate(rules.OPEN_STAGES)
-        ] + [{"stage": "Won", "value": won_value}]
+        ] + [{"stage": "Won", "value": all_won_value}]
 
         horizon = today + timedelta(days=rules.UPCOMING_DAYS)
         follow_ups = timeline(

@@ -20,12 +20,13 @@ export const dealColumns: Column<Deal>[] = [
     sortFn: (a, b) => STAGES.indexOf(a.original.stage) - STAGES.indexOf(b.original.stage),
     cell: (i) => <StageBadge stage={i.getValue<Stage>()} />,
   },
-  { accessorKey: 'value', header: 'Value', meta: { right: true }, cell: (i) => <span className="num">{money(i.getValue<number>())}</span> },
-  { accessorKey: 'probability', header: 'Probability', meta: { right: true }, cell: (i) => <span className="num">{i.getValue<number>()}%</span> },
+  { accessorKey: 'value', header: 'Value', meta: { right: true, text: (d) => money(d.value) }, cell: (i) => <span className="num">{money(i.getValue<number>())}</span> },
+  { accessorKey: 'probability', header: 'Probability', meta: { right: true, text: (d) => `${d.probability}%` }, cell: (i) => <span className="num">{i.getValue<number>()}%</span> },
   {
     accessorFn: (d) => d.close_date ?? '',
     id: 'close_date',
     header: 'Close date',
+    meta: { text: (d) => `${formatDate(d.close_date)}${d.late ? ' Late' : ''}` },
     cell: (i) => {
       const d = i.row.original
       return (

@@ -23,7 +23,7 @@ import { LateTag, STAGE_COLOR } from '../components/Badges'
 import { RecordDialog } from '../components/RecordDialog'
 import { DealForm } from '../forms/DealForm'
 import { formatDate, money } from '../format'
-import { columnOf, columnTotals, layoutFrom, moveInLayout, openTotals, probabilityIn, type Layout } from '../pipeline'
+import { columnOf, columnTotals, layoutFrom, moveInLayout, openTotals, probabilityIn, putBack, type Layout } from '../pipeline'
 
 /** Column header colors from mockup B: the stage fill, with text dark enough to read on it. */
 const HEADER: Record<Stage, { background: string; color: string }> = {
@@ -48,16 +48,35 @@ export function Pipeline() {
   const layout = useMemo(() => override ?? layoutFrom(deals ?? []), [override, deals])
   const open = openTotals(layout, byId)
 
+  // Moves still saving, and the layout when the current drag began. The board goes back to the
+  // server's layout only once nothing is dragged or saving, so a second drag is never lost.
+  const pending = useRef(0)
+  const dragStart = useRef<Layout | null>(null)
+  function settle() {
+    if (pending.current === 0 && dragStart.current === null) setOverride(null)
+  }
+  /** End a drag without a move: back to how the board was when it began. */
+  function cancelDrag() {
+    const start = dragStart.current
+    dragStart.current = null
+    setOverride(pending.current > 0 ? start : null)
+  }
+
   const move = useMutation({
     mutationFn: (m: { id: number; stage: Stage; index: number }) =>
       api.post(`/deals/${m.id}/move`, { stage: m.stage, index: m.index }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries()
-      setOverride(null)
-    },
-    onError: () => {
-      setOverride(null) // back to the server's layout
+    onSuccess: () => queryClient.invalidateQueries(),
+    onError: (_error, m) => {
       setError('The move was not saved. The card is back where it was.')
+      // A drag still in the air was planned on a board showing this move: put the card back now,
+      // so the drop's index matches the server's column.
+      const server = layoutFrom(queryClient.getQueryData<Deal[]>(['deals']) ?? [])
+      if (dragStart.current) dragStart.current = putBack(dragStart.current, server, m.id)
+      setOverride((o) => o && putBack(o, server, m.id))
+    },
+    onSettled: () => {
+      pending.current -= 1
+      settle() // back to the server's layout, which a failed move never changed
     },
   })
 
@@ -88,6 +107,7 @@ export function Pipeline() {
 
   function onDragStart(e: DragStartEvent) {
     setDragging(Number(e.active.id))
+    dragStart.current = layout
     setOverride(layout)
   }
 
@@ -104,15 +124,15 @@ export function Pipeline() {
   function onDragEnd({ active, over }: DragEndEvent) {
     setDragging(null)
     const id = Number(active.id)
-    const deal = byId.get(id)
-    if (!over || !override || !deal) return setOverride(null)
+    const start = dragStart.current
+    if (!over || !override || !start || !byId.has(id)) return cancelDrag()
     const to = columnOf(override, over.id)!
     const overIndex = override[to].indexOf(Number(over.id))
     const index = overIndex < 0 ? override[to].indexOf(id) : overIndex
-    const next = moveInLayout(override, id, to, index)
-    const before = layoutFrom(deals ?? [])
-    if (to === deal.stage && before[to].indexOf(id) === index) return setOverride(null)
-    setOverride(next)
+    if (columnOf(start, id) === to && start[to].indexOf(id) === index) return cancelDrag()
+    dragStart.current = null
+    pending.current += 1
+    setOverride(moveInLayout(override, id, to, index))
     move.mutate({ id, stage: to, index })
   }
 
@@ -149,7 +169,7 @@ export function Pipeline() {
         </div>
       </section>
 
-      <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={() => { setDragging(null); setOverride(null) }}>
+      <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={() => { setDragging(null); cancelDrag() }}>
         <div className="board">
           {STAGES.map((stage) => (
             <Column key={stage} stage={stage} ids={layout[stage]} byId={byId} totals={columnTotals(layout, byId, stage)} onAdd={() => setAdding(stage)} />

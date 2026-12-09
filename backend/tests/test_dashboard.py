@@ -79,3 +79,14 @@ def test_dashboard_reflects_a_won_deal_and_a_new_follow_up(api):
     dash = api.get("dashboard")
     assert dash["won_12_months"] == {"value": 900, "count": 1}
     assert len(dash["follow_ups"]) == 1
+
+
+def test_funnel_counts_won_deals_of_any_date(api):
+    api.deal(value=100, stage="New")
+    api.deal(value=400, stage="Won", close_date="2024-03-01")
+    funnel = {f["stage"]: f["value"] for f in api.get("dashboard")["funnel"]}
+    assert funnel["New"] == 500 and funnel["Won"] == 400
+
+
+def test_requests_for_another_host_are_refused(client):
+    assert client.get("/api/health", headers={"host": "evil.example"}).status_code == 400

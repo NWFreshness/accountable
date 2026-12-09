@@ -61,7 +61,14 @@ export function ConfirmDelete({ kind, record, onClose, onDeleted }: Props) {
   })
 
   return (
-    <AlertDialog.Root open={record !== null} onOpenChange={(open) => !open && onClose()}>
+    <AlertDialog.Root
+      open={record !== null}
+      onOpenChange={(open) => {
+        if (open) return
+        remove.reset() // a failed delete's error must not show for the next record
+        onClose()
+      }}
+    >
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="overlay" />
         <AlertDialog.Content className="dialog">

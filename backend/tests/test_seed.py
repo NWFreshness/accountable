@@ -8,7 +8,7 @@ from backend.app.main import app
 
 def test_a_new_database_is_seeded_on_start(tmp_path, monkeypatch):
     monkeypatch.setenv("ACCOUNTABLE_DB", str(tmp_path / "new.db"))
-    with TestClient(app) as c:
+    with TestClient(app, base_url="http://localhost") as c:
         assert len(c.get("/api/organizations").json()) >= 12
 
 

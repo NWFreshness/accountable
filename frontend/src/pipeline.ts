@@ -47,3 +47,15 @@ export function openTotals(layout: Layout, byId: Map<number, Deal>): Totals {
     { count: 0, value: 0, expected: 0 },
   )
 }
+
+/**
+ * The layout with a deal put back where the server has it, after the server refused its move.
+ * It goes above the first deal that followed it on the server and is still in that column.
+ */
+export function putBack(layout: Layout, server: Layout, id: number): Layout {
+  const stage = columnOf(server, id)
+  if (!stage) return layout
+  const column = layout[stage].filter((x) => x !== id)
+  const next = server[stage].slice(server[stage].indexOf(id) + 1).find((x) => column.includes(x))
+  return moveInLayout(layout, id, stage, next === undefined ? column.length : column.indexOf(next))
+}

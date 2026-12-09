@@ -20,7 +20,7 @@ const columns: Column<Organization>[] = [
   },
   { accessorKey: 'contact_count', header: 'Contacts', meta: { right: true }, cell: (i) => <span className="num">{i.getValue<number>()}</span> },
   { accessorKey: 'open_deal_count', header: 'Open deals', meta: { right: true }, cell: (i) => <span className="num">{i.getValue<number>()}</span> },
-  { accessorKey: 'open_value', header: 'Open value', meta: { right: true }, cell: (i) => <span className="num">{money(i.getValue<number>())}</span> },
+  { accessorKey: 'open_value', header: 'Open value', meta: { right: true, text: (o) => money(o.open_value ?? 0) }, cell: (i) => <span className="num">{money(i.getValue<number>())}</span> },
 ]
 
 export function Organizations() {

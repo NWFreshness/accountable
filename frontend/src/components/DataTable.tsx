@@ -1,9 +1,5 @@
 import {
-  columnFilteringFeature,
-  createFilteredRowModel,
   createSortedRowModel,
-  filterFn_includesString,
-  globalFilteringFeature,
   rowSortingFeature,
   sortFns,
   tableFeatures,
@@ -14,16 +10,15 @@ import { ArrowDown, ArrowUp, Pencil, Search, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 const features = tableFeatures({
-  columnFilteringFeature,
-  globalFilteringFeature,
   rowSortingFeature,
-  filteredRowModel: createFilteredRowModel(),
   sortedRowModel: createSortedRowModel(),
-  filterFns: { includesString: filterFn_includesString },
   sortFns,
 })
 
-export type Column<T extends RowData> = ColumnDef<typeof features, T> & { meta?: { right?: boolean } }
+export type Column<T extends RowData> = ColumnDef<typeof features, T> & {
+  /** text: what the cell shows, for search, when it differs from the stored value ("$48,000" for 48000). */
+  meta?: { right?: boolean; text?: (row: T) => string }
+}
 
 type Props<T extends { id: number; name: string }> = {
   data: T[]
@@ -58,12 +53,18 @@ export function DataTable<T extends { id: number; name: string }>({
     features,
     columns,
     data,
-    state: { globalFilter },
-    onGlobalFilterChange: setGlobalFilter,
-    globalFilterFn: 'includesString',
     getRowId: (row: T) => String(row.id),
   })
-  const rows = table.getRowModel().rows
+  // Search matches what each cell shows, and the stored value too, so "$48,000" and "48000" both find a deal.
+  const query = globalFilter.trim().toLowerCase()
+  const rows = table.getRowModel().rows.filter(
+    (row) =>
+      !query ||
+      row.getAllCells().some((cell) => {
+        const shown = (cell.column.columnDef as Column<T>).meta?.text?.(row.original) ?? ''
+        return `${shown} ${cell.getValue() ?? ''}`.toLowerCase().includes(query)
+      }),
+  )
   const actions = Boolean(onEdit || onDelete)
 
   return (
@@ -118,9 +119,23 @@ export function DataTable<T extends { id: number; name: string }>({
           <tbody>
             {rows.map((row) => (
               <tr key={row.id} onClick={() => onOpen?.(row.original)}>
-                {row.getAllCells().map((cell) => (
+                {row.getAllCells().map((cell, i) => (
                   <td key={cell.id} className={(cell.column.columnDef as Column<T>).meta?.right ? 'right' : undefined}>
-                    <table.FlexRender cell={cell} />
+                    {i === 0 && onOpen ? (
+                      // The first cell is a button too, so the record opens from the keyboard.
+                      <button
+                        type="button"
+                        className="row-open"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          onOpen(row.original)
+                        }}
+                      >
+                        <table.FlexRender cell={cell} />
+                      </button>
+                    ) : (
+                      <table.FlexRender cell={cell} />
+                    )}
                   </td>
                 ))}
                 {actions && (

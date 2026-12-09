@@ -3,9 +3,9 @@ import { api, STATUSES, type Contact, type Organization } from '../api'
 import { Field, FormActions, FormError, id, text, useSave } from '../components/RecordDialog'
 import { STATUS_LABEL } from '../format'
 
-type Props = { contact?: Contact; organizationId?: number; onDone: (saved?: Contact) => void }
+type Props = { contact?: Contact; onDone: (saved?: Contact) => void }
 
-export function ContactForm({ contact: c, organizationId, onDone }: Props) {
+export function ContactForm({ contact: c, onDone }: Props) {
   const orgs = useQuery({ queryKey: ['organizations'], queryFn: () => api.get<Organization[]>('/organizations') })
   const { save, saving, errors } = useSave<Contact>(
     (body) => (c ? api.patch(`/contacts/${c.id}`, body) : api.post('/contacts', body)),
@@ -52,7 +52,7 @@ export function ContactForm({ contact: c, organizationId, onDone }: Props) {
             key={orgs.data ? 'loaded' : 'loading'}
             id="f-organization_id"
             name="organization_id"
-            defaultValue={c?.organization_id ?? organizationId ?? ''}
+            defaultValue={c?.organization_id ?? ''}
           >
             <option value="">No organization</option>
             {orgs.data?.map((o) => (

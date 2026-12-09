@@ -68,3 +68,45 @@ def test_move_and_edit_have_the_same_side_effects(api):
         assert a[field] == b[field]
     assert stage_entries(api, by_edit["id"]) == stage_entries(api, by_move["id"]) == ["Moved from New to Won"]
     assert api.get(f"contacts/{c2['id']}")["status"] == "customer"
+
+
+def test_a_deal_created_as_won_gets_todays_close_date_and_a_customer(api):
+    c = api.contact(status="lead")
+    d = api.deal(stage="Won", contact_id=c["id"])
+    assert d["close_date"] == "2026-12-08"
+    assert api.get(f"contacts/{c['id']}")["status"] == "customer"
+
+
+def test_a_deal_created_as_lost_with_a_future_date_closes_today(api):
+    assert api.deal(stage="Lost", close_date="2027-02-01")["close_date"] == "2026-12-08"
+
+
+def test_a_deal_created_open_keeps_its_dates_and_contact_status(api):
+    c = api.contact(status="lead")
+    d = api.deal(stage="Proposal", close_date="2027-02-01", contact_id=c["id"])
+    assert d["close_date"] == "2027-02-01"
+    assert api.get(f"contacts/{c['id']}")["status"] == "lead"
+
+
+def test_a_closed_deal_cannot_be_given_a_future_or_empty_close_date(api):
+    d = api.deal(stage="Won", close_date="2026-11-20")
+    assert api.patch(f"deals/{d['id']}", close_date="2027-06-01")["close_date"] == "2026-12-08"
+    assert api.patch(f"deals/{d['id']}", close_date=None)["close_date"] == "2026-12-08"
+    assert api.patch(f"deals/{d['id']}", close_date="2026-10-01")["close_date"] == "2026-10-01"
+
+
+def test_a_won_deals_new_main_contact_becomes_a_customer(api):
+    old, new = api.contact("Old", status="lead"), api.contact("New", status="lead")
+    d = api.deal(stage="Won", contact_id=old["id"])
+    api.patch(f"contacts/{old['id']}", status="qualified")  # set by hand after the win
+    api.patch(f"deals/{d['id']}", contact_id=new["id"])
+    assert api.get(f"contacts/{new['id']}")["status"] == "customer"
+    assert api.get(f"contacts/{old['id']}")["status"] == "qualified"
+
+
+def test_editing_a_won_deal_without_changing_its_contact_leaves_their_status(api):
+    c = api.contact(status="lead")
+    d = api.deal(stage="Won", contact_id=c["id"])
+    api.patch(f"contacts/{c['id']}", status="qualified")
+    api.patch(f"deals/{d['id']}", value=5, contact_id=c["id"])
+    assert api.get(f"contacts/{c['id']}")["status"] == "qualified"

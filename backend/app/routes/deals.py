@@ -23,6 +23,10 @@ def create_deal(body: DealIn, engine: Eng):
         if values.get("probability") is None:
             values["probability"] = rules.PROBABILITY[values["stage"]]
         check_links(conn, values)
+        # A deal created as Won or Lost follows the same rules as one moved there.
+        values["close_date"] = rules.closing_date(values["stage"], values.get("close_date"))
+        if values["stage"] == "Won":
+            rules.make_customer(conn, values.get("contact_id"))
         values["position"] = rules.next_position(conn, values["stage"])
         id = conn.execute(insert(deals).values(**values)).inserted_primary_key[0]
         return deal_row(conn, id)
@@ -55,6 +59,13 @@ def update_deal(id: int, body: DealPatch, engine: Eng):
                 )
             )
             values["position"] = rules.next_position(conn, new_stage)
+        else:
+            if "close_date" in values:
+                # A deal already closed keeps a close date no later than today.
+                values["close_date"] = rules.closing_date(new_stage, values["close_date"])
+            if new_stage == "Won" and values.get("contact_id", deal["contact_id"]) != deal["contact_id"]:
+                # A won deal's new main contact is a customer too, as if the deal were won with them.
+                rules.make_customer(conn, values["contact_id"])
         if values:
             conn.execute(update(deals).where(deals.c.id == id).values(**values))
         return deal_row(conn, id)

@@ -91,6 +91,8 @@ table.data th button:hover { color: var(--ink); }
 table.data th.right, table.data td.right { text-align: right; }
 table.data td { padding: 10px 12px; height: 46px; border-top: 1px solid var(--line); }
 table.data tbody tr { cursor: pointer; }
+table.data .row-open { all: unset; cursor: pointer; }
+table.data .row-open:focus-visible { outline: 2px solid var(--cerulean); outline-offset: 2px; border-radius: 4px; }
 table.data tbody tr:hover { background: var(--bg); }
 table.data td.actions { width: 84px; text-align: right; white-space: nowrap; }
 .row-actions { opacity: 0; }

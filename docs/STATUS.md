@@ -29,9 +29,9 @@ The data lives in `data/accountable.db`. It is created with the sample data the 
 
 ## Tests
 
-- Backend: 79 pytest tests covering every rule in the spec (R9–R15, R31, R33) and the reset command.
-- Frontend: 27 Vitest tests for formats, badges, the table, the delete wording, the activity form and the pipeline totals.
-- End to end: 35 Playwright tests, at least one per success criterion 1 to 6.
+- Backend: 88 pytest tests covering every rule in the spec (R9–R15, R31, R33) and the reset command.
+- Frontend: 33 Vitest tests for formats, badges, the table, the delete wording, the activity form and the pipeline totals.
+- End to end: 38 Playwright tests, at least one per success criterion 1 to 6.
 
 ## Choices made while building
 
@@ -45,6 +45,59 @@ The data lives in `data/accountable.db`. It is created with the sample data the 
 
 - Success criterion 8: someone uses every section and action in a real browser, the way a salesperson would, with the console open. The automated tests and screenshots checked by Claude are not a substitute.
 - Not checked: Windows and macOS (only run on Linux), and screen widths below 1440 px.
+
+## Review findings (2026-12-09)
+
+Found by reviewing the `mvp` branch against `main` with `docs/REVIEW.md`. None was Important. What was done about each is in brackets.
+
+Bugs:
+
+1. Pipeline: a second drag made while the first move is still saving can be lost, or the board flickers back to the server's layout until it saves (`Pipeline.tsx`, the move's `onSuccess` cleared the drag layout). [Fixed: the board returns to the server's layout only when no drag or move is in progress. End-to-end test added.]
+2. Tables: a record could only be opened by clicking its row with the mouse, not with the keyboard (`DataTable.tsx`). [Fixed: the first cell of each row is a button that opens the record. Unit test added.]
+3. Pipeline: dropping a card in the empty space at the bottom of its own column left it where it was instead of moving it to the bottom (`Pipeline.tsx` `onDragEnd`). [Not a bug: dnd-kit's `closestCorners` matches the last card, so the card already goes to the bottom. An end-to-end test now covers it; no code change.]
+4. Tables: search matched stored values, not the visible text, so `$48,000`, `75%` or `Late` found nothing (R16). [Fixed: columns give the text they show in `meta.text`, and search matches that and the stored value. Unit test added.]
+
+Security:
+
+5. The API did not check the Host header, so a web page could reach it through DNS rebinding. [Fixed: `TrustedHostMiddleware` allows only `localhost` and `127.0.0.1`. Test added.]
+
+Spec:
+
+6. The funnel's Won figure covered only the last 12 months; spec concern 5 says every Won deal counts. [Fixed: every Won deal counts. Test added.]
+7. The organization page had "Add contact" and "Add deal" buttons the spec does not ask for (R21). [Fixed: removed.]
+8. Success criterion 8, a person using the app end to end in a real browser, is still to do. [Open: a person has to do this; see "Still to do".]
+
+## Review findings, second pass (2026-12-09)
+
+Found by a second review of the `mvp` branch against `main` with `docs/REVIEW.md`. What was done about each is in brackets.
+
+Bugs:
+
+1. Important. A deal created straight into Won (the Won column's "Add deal", or Won chosen in the deal form) skipped the Won rules: its close date stayed empty, so it never counted in revenue won, and its main contact did not become a customer (R12, R13, concern 4). A deal created as Lost kept a future close date. [Fixed: `create_deal` applies the same close-date and customer rules as a stage change. Tests added.]
+2. A Won or Lost deal could be edited to a future or empty close date, which took it out of the 12-month figures. [Fixed: on a closed deal, an empty or future close date becomes today, the same rule as concern 4; a past date is kept. Test added.]
+3. A failed delete's error stayed in the delete dialog and showed again when deleting the next record (`ConfirmDelete.tsx`). [Fixed: the error is cleared when the dialog closes. Unit test added.]
+4. A missing activity returned "No activitie with id N" (`queries.py`). [Fixed: each table has its singular name. Test added.]
+
+Spec (not fixed, decisions for later):
+
+5. The spec's tables list a `created_at` column on organizations, contacts and deals; the database has none. Nothing uses it yet.
+6. The spec's visual design still describes a search box in the top bar; it was left out on purpose (see "Choices made while building"), but `docs/spec.md` was not updated.
+7. The plan's `Pipeline.test.tsx` rollback unit test was not written; the rollback is covered by the end-to-end test "a move the server refuses goes back, with a message".
+
+## Review findings, third pass (2026-12-09)
+
+Found by a third review of the `mvp` branch against `main` with `docs/REVIEW.md`. None was Important. What was done about each is in brackets.
+
+Bugs:
+
+1. Pipeline: if a move fails while another card is being dragged, the board keeps showing the failed move until the drop, so the second card's index is worked out against the wrong column and can land one slot off. The "card is back where it was" message also shows while the card is still out of place (`Pipeline.tsx`). [Fixed: a refused move puts its card back on the board at once, also during another drag (`putBack` in `pipeline.ts`). Unit tests and an end-to-end test added.]
+2. The end-to-end test "a second drag made while the first move is saving is kept" calls `waitForLoadState('networkidle')`, which returns at once on a page that has already loaded, so the first move may not have saved before the drop and the case is not really tested (`e2e/pipeline.spec.ts`). [Fixed: the test waits for the move's response and the board's refetch while the card is held.]
+
+Nits:
+
+3. Other pipeline end-to-end tests use the same `networkidle` wait before `reload()`, so a reload can race the move's save and make the tests flaky. [Fixed: each test waits until the API has the new order before reloading.]
+4. Giving a Won deal a new main contact does not make that contact a customer; R12 covers only the move to Won. [Fixed: a Won deal's new main contact becomes a customer; editing it without changing the contact leaves their status alone. Tests added.]
+5. The dashboard's funnel Won step counts every Won deal while the headline counts the last 12 months, and the funnel caption no longer says so. [Fixed: the caption says Won counts every deal ever won.]
 
 ## History
 
@@ -61,3 +114,6 @@ The data lives in `data/accountable.db`. It is created with the sample data the 
 - 2026-12-08: Phase 6, finish: full `npm test` passes (79 + 27 + 35); `npm run dev` checked from a clean start.
 - 2026-12-08: `npm test` documented in AGENTS.md as the check to run before work is done; re-run, all 141 tests pass.
 - 2026-12-08: Dashboard checked against mockup D with Playwright screenshots. Revenue chart now starts at $0 with round steps, its points sit over the deals-won bars, labels go under points where the line falls, and stage-change icons in Recent activity are grey like the others. Pipeline already matched.
+- 2026-12-09: Branch reviewed against `main` with `docs/REVIEW.md`; findings and fixes under "Review findings". `npm test` passes (81 + 30 + 37).
+- 2026-12-09: Second review pass: four bugs fixed (Won rules on create, close date on closed deals, stale delete error, "activitie" message), three spec gaps noted under "Review findings, second pass". `npm test` passes (86 + 31 + 37).
+- 2026-12-09: Third review pass: refused pipeline move during another drag fixed, flaky pipeline waits replaced, Won deal's new contact becomes a customer, funnel caption explains Won. `npm test` passes (88 + 33 + 38).

@@ -7,6 +7,10 @@ const column = (page: Page, stage: string) => page.getByRole('region', { name: `
 const card = (page: Page, name: string) => page.locator(`[data-testid="deal-card"][data-deal="${name}"]:not(.lifted)`)
 const order = (col: Locator) => col.locator('[data-testid="deal-card"]:not(.lifted)').evaluateAll((els) => els.map((e) => e.getAttribute('data-deal')))
 const money = (s: string) => Number(s.replace(/[$,]/g, ''))
+/** A column's deals in the server's order: what a reload will show once every move has saved. */
+const saved = async (page: Page, stage: string) =>
+  (await apiGet<{ name: string; stage: string }[]>(page, '/deals')).filter((d) => d.stage === stage).map((d) => d.name)
+const isMove = (r: { url(): string }) => r.url().includes('/move')
 
 /** Drag a card with the mouse and drop it above, on, or below a target. */
 async function drag(page: Page, from: Locator, to: Locator, where: 'above' | 'on' | 'below' = 'on') {
@@ -57,7 +61,7 @@ test('a card dropped higher, lower, or in the middle of a column stays there aft
   expect(expected.indexOf('POS rollout')).toBeGreaterThan(0)
   expect(expected.indexOf('POS rollout')).toBeLessThan(expected.length - 1)
 
-  await page.waitForLoadState('networkidle')
+  await expect.poll(() => saved(page, 'Proposal')).toEqual(expected)
   await page.reload()
   await expect.poll(() => order(column(page, 'Proposal'))).toEqual(expected)
 })
@@ -75,8 +79,9 @@ test('board and column totals change as soon as the card drops, before the serve
   await drag(page, card(page, 'Route optimisation'), card(page, 'Phase 1 rollout')) // Negotiation to Won, $49,000
   await expect(page.getByTestId('board-value')).toHaveText(`$${(boardValue - 49000).toLocaleString('en-US')}`)
   await expect(column(page, 'Negotiation').getByTestId('column-value')).toHaveText(`$${(negotiationValue - 49000).toLocaleString('en-US')}`)
+  const answered = page.waitForResponse(isMove)
   release()
-  await page.waitForLoadState('networkidle')
+  await answered
   await expect(page.getByTestId('board-value')).toHaveText(`$${(boardValue - 49000).toLocaleString('en-US')}`)
 })
 
@@ -125,7 +130,110 @@ test('a card can be moved with the keyboard', async ({ page }) => {
   await expect(column(page, 'Qualified').locator('[data-deal="Document workflow"]')).toBeVisible()
   await page.keyboard.press('Space')
   await expect(column(page, 'Qualified').getByTestId('column-count')).toHaveText('5 deals')
-  await page.waitForLoadState('networkidle')
+  await expect.poll(() => saved(page, 'Qualified')).toContain('Document workflow')
   await page.reload()
   await expect(column(page, 'Qualified').locator('[data-deal="Document workflow"]')).toBeVisible()
+})
+
+test('a card dropped in the empty space at the bottom of its own column goes to the bottom', async ({ page }) => {
+  const proposal = column(page, 'Proposal')
+  // Short columns stretch to the tallest one, so there is empty space below the Add deal button.
+  const a = (await card(page, 'Device leasing').boundingBox())!
+  const b = (await proposal.getByRole('button', { name: 'Add deal' }).boundingBox())!
+  const y = Math.min(b.y + b.height + 100, page.viewportSize()!.height - 10)
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2 + 12, { steps: 4 })
+  await page.mouse.move(b.x + b.width / 2, y, { steps: 25 })
+  await page.mouse.move(b.x + b.width / 2, y + 2, { steps: 3 })
+  await page.mouse.up()
+  await expect(page.locator('.card.lifted')).toHaveCount(0)
+  await expect.poll(() => order(proposal)).toEqual(['Patient portal', 'E-commerce replatform', 'Branch kiosks', 'Device leasing'])
+  await expect.poll(() => saved(page, 'Proposal')).toEqual(['Patient portal', 'E-commerce replatform', 'Branch kiosks', 'Device leasing'])
+  await page.reload()
+  await expect.poll(() => order(column(page, 'Proposal'))).toEqual(['Patient portal', 'E-commerce replatform', 'Branch kiosks', 'Device leasing'])
+})
+
+test('a second drag made while the first move is saving is kept', async ({ page }) => {
+  let release!: () => void
+  const held = new Promise<void>((r) => (release = r))
+  let first = true
+  await page.route('**/api/deals/*/move', async (route) => {
+    if (first) {
+      first = false
+      await held
+    }
+    await route.continue()
+  })
+  await drag(page, card(page, 'Service contracts'), card(page, 'Data warehouse')) // Qualified to Negotiation, held
+
+  // Start the second drag, let the first move save while it is in the air, then drop.
+  const proposal = column(page, 'Proposal')
+  const a = (await card(page, 'Branch kiosks').boundingBox())!
+  const b = (await card(page, 'Device leasing').boundingBox())!
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2 + 12, { steps: 4 })
+  await page.mouse.move(b.x + b.width / 2, b.y + 4, { steps: 25 })
+  // The first move saves and the board refetches while the second card is still held.
+  const answered = page.waitForResponse(isMove)
+  const refetched = page.waitForResponse((r) => r.url().endsWith('/api/deals') && r.request().method() === 'GET')
+  release()
+  await answered
+  await refetched
+  await expect(page.locator('.card.lifted')).toHaveCount(1)
+  await page.mouse.move(b.x + b.width / 2, b.y + 2, { steps: 3 })
+  await page.mouse.up()
+  await expect(page.locator('.card.lifted')).toHaveCount(0)
+
+  await expect.poll(() => order(proposal)).toEqual(['Branch kiosks', 'Device leasing', 'Patient portal', 'E-commerce replatform'])
+  await expect.poll(() => saved(page, 'Proposal')).toEqual(['Branch kiosks', 'Device leasing', 'Patient portal', 'E-commerce replatform'])
+  await page.reload()
+  await expect.poll(() => order(column(page, 'Proposal'))).toEqual(['Branch kiosks', 'Device leasing', 'Patient portal', 'E-commerce replatform'])
+  await expect(column(page, 'Negotiation').locator('[data-deal="Service contracts"]')).toBeVisible()
+})
+
+test('a move refused while another card is held puts its card back, and the held card is saved where the board shows it', async ({ page, consoleProblems }) => {
+  let refuse!: () => void
+  let save!: () => void
+  const refused = new Promise<void>((r) => (refuse = r))
+  const saving = new Promise<void>((r) => (save = r))
+  let calls = 0
+  await page.route('**/api/deals/*/move', async (route) => {
+    calls += 1
+    if (calls === 1) {
+      await refused
+      return route.fulfill({ status: 500, body: '{"detail":"Server error"}' })
+    }
+    await saving
+    await route.continue()
+  })
+  await drag(page, card(page, 'Patient portal'), card(page, 'Data warehouse')) // Proposal to Negotiation, will be refused
+  const proposal = column(page, 'Proposal')
+  await expect.poll(() => order(proposal)).toEqual(['Device leasing', 'E-commerce replatform', 'Branch kiosks'])
+
+  // Pick up Branch kiosks; while it is held the first move is refused and Patient portal comes back.
+  const a = (await card(page, 'Branch kiosks').boundingBox())!
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2 + 12, { steps: 4 })
+  const answered = page.waitForResponse(isMove)
+  refuse()
+  await answered
+  await expect(proposal.locator('[data-deal="Patient portal"]')).toBeVisible()
+
+  const b = (await card(page, 'Patient portal').boundingBox())!
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 25 })
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + 2, { steps: 3 })
+  await page.mouse.up()
+  await expect(page.locator('.card.lifted')).toHaveCount(0)
+
+  // What the board shows at the drop is what the server saves.
+  const shown = await order(proposal)
+  expect(shown).toHaveLength(4)
+  expect(shown.indexOf('Branch kiosks')).toBeLessThan(3)
+  save()
+  await expect.poll(() => saved(page, 'Proposal')).toEqual(shown)
+  await expect.poll(() => order(proposal)).toEqual(shown)
+  consoleProblems.splice(0, consoleProblems.length, ...consoleProblems.filter((p) => !p.includes('status of 500')))
 })
