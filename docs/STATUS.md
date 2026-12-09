@@ -1,6 +1,6 @@
 # Status
 
-The MVP in `docs/intent.md` is built, following `docs/plan.md`. All automated tests pass. Success criterion 8, a person using it end to end in a real browser, is still to do (see "Still to do").
+The MVP in `docs/changes/mvp/intent.md` is built, following `docs/changes/mvp/plan.md`. `docs/spec.md` describes the product as it stands. All automated tests pass. Success criterion 8, a person using it end to end in a real browser, is still to do (see "Still to do").
 
 ## How to run it
 
@@ -117,3 +117,4 @@ Nits:
 - 2026-12-09: Branch reviewed against `main` with `docs/REVIEW.md`; findings and fixes under "Review findings". `npm test` passes (81 + 30 + 37).
 - 2026-12-09: Second review pass: four bugs fixed (Won rules on create, close date on closed deals, stale delete error, "activitie" message), three spec gaps noted under "Review findings, second pass". `npm test` passes (86 + 31 + 37).
 - 2026-12-09: Third review pass: refused pipeline move during another drag fixed, flaky pipeline waits replaced, Won deal's new contact becomes a customer, funnel caption explains Won. `npm test` passes (88 + 33 + 38).
+- 2026-12-09: Docs reorganized for future changes: `docs/intent.md` and `docs/plan.md` moved to `docs/changes/mvp/`; `docs/spec.md` rewritten to describe the whole product as it stands today (problem statement, decisions, and the rules added during review, such as Won rules on create and the trusted-host check); it drops the `created_at` columns and the top-bar search that were never built. AGENTS.md says to read `docs/spec.md` first and only the current change's folder. `docs/REVIEW.md` flags code `docs/spec.md` doesn't describe.
