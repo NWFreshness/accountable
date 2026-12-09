@@ -207,4 +207,3 @@ table.list tr:first-child td { border-top: 0; }
 table.list td.r { text-align: right; white-space: nowrap; }
 table.list tr.over td.r { color: var(--raspberry-text); font-weight: 600; }
 table.list .ic { width: 28px; height: 28px; border-radius: 50%; background: var(--tint); display: grid; place-items: center; }
-table.list .ic.stage_change { background: var(--green); }

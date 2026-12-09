@@ -59,3 +59,5 @@ The data lives in `data/accountable.db`. It is created with the sample data the 
 - 2026-12-08: Phase 4, pipeline: drag across and within columns with mouse or keyboard, totals that update on drop, rollback with a message if the save fails, add deal in a column.
 - 2026-12-08: Phase 5, dashboard: revenue won line chart, deals won bar chart, open pipeline tracks, funnel, follow-ups, recent activity.
 - 2026-12-08: Phase 6, finish: full `npm test` passes (79 + 27 + 35); `npm run dev` checked from a clean start.
+- 2026-12-08: `npm test` documented in AGENTS.md as the check to run before work is done; re-run, all 141 tests pass.
+- 2026-12-08: Dashboard checked against mockup D with Playwright screenshots. Revenue chart now starts at $0 with round steps, its points sit over the deals-won bars, labels go under points where the line falls, and stage-change icons in Recent activity are grey like the others. Pipeline already matched.

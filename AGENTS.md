@@ -10,3 +10,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - `docs/STATUS.md`: what's done so far
 
 Update `docs/STATUS.md` when you finish a piece of work
+
+## Testing
+
+Run `npm test` before you call work done. It runs the backend unit tests (pytest), the frontend type check and unit tests (Vitest), then the end-to-end tests (Playwright in Chrome), and exits non-zero if any test fails. It starts its own servers and database, so nothing else needs to be running.

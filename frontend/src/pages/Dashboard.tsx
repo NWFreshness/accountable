@@ -7,6 +7,14 @@ import { ACTIVITY_ICON, useToggleDone } from '../components/Timeline'
 import { daysLate, dueLabel, money, parseDate, plural, relativeTime, shortMoney } from '../format'
 
 const AXIS_WIDTH = 56
+
+// Round axis steps (1, 2, 2.5 or 5 times a power of ten), about three of them up to the top value.
+export function revenueTicks(max: number): number[] {
+  if (max <= 0) return [0]
+  const pow = 10 ** Math.floor(Math.log10(max / 3))
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s >= max / 3)!
+  return Array.from({ length: Math.ceil(max / step) + 1 }, (_, i) => i * step)
+}
 const tick = { fill: 'rgb(7 59 76 / 60%)', fontSize: 12, fontFamily: 'Instrument Sans' }
 const monthLabel = (ym: string) => parseDate(`${ym}-01`).toLocaleDateString('en-US', { month: 'short' })
 const monthName = (ym: string) => parseDate(`${ym}-01`).toLocaleDateString('en-US', { month: 'long' })
@@ -39,6 +47,7 @@ export function Dashboard() {
 
 function Hero({ data }: { data: Data }) {
   const months = data.months.map((m) => ({ ...m, label: monthLabel(m.month) }))
+  const yTicks = revenueTicks(Math.max(...data.months.map((m) => m.revenue)))
   const best = data.months.reduce((a, b) => (b.revenue > a.revenue ? b : a))
   return (
     <section className="panel hero" aria-labelledby="revenue-title">
@@ -63,7 +72,7 @@ function Hero({ data }: { data: Data }) {
       </div>
       <div role="img" aria-label={`Line chart of revenue won by month. ${months.map((m) => `${m.label} ${money(m.revenue)}`).join(', ')}.`}>
         <ResponsiveContainer width="100%" height={350}>
-          <AreaChart data={months} margin={{ top: 28, right: 24, bottom: 0, left: 0 }} accessibilityLayer={false}>
+          <AreaChart data={months} margin={{ top: 28, right: 24, bottom: 8, left: 0 }} accessibilityLayer={false}>
             <defs>
               <linearGradient id="revenue-fill" x1="0" x2="0" y1="0" y2="1">
                 <stop offset="0" stopColor="#06D6A0" stopOpacity={0.22} />
@@ -71,11 +80,25 @@ function Hero({ data }: { data: Data }) {
               </linearGradient>
             </defs>
             <CartesianGrid vertical={false} stroke="rgb(7 59 76 / 8%)" />
-            <XAxis dataKey="label" hide />
-            <YAxis width={AXIS_WIDTH} tickFormatter={shortMoney} tick={tick} axisLine={false} tickLine={false} />
+            {/* band scale puts each point over its month's bar below */}
+            <XAxis dataKey="label" scale="band" hide />
+            <YAxis width={AXIS_WIDTH} ticks={yTicks} domain={[0, yTicks[yTicks.length - 1]]} interval={0} tickFormatter={shortMoney} tick={tick} axisLine={false} tickLine={false} />
             <Tooltip formatter={(v) => [money(Number(v)), 'Revenue won']} labelStyle={{ fontWeight: 600 }} />
             <Area type="linear" dataKey="revenue" stroke="#06D6A0" strokeWidth={3} fill="url(#revenue-fill)" dot={{ r: 3.5, fill: '#fff', stroke: '#037A5B', strokeWidth: 2 }} isAnimationActive={false}>
-              <LabelList dataKey="revenue" position="top" offset={10} formatter={(v) => (Number(v) > 0 ? shortMoney(Number(v)) : '')} style={{ fill: '#073B4C', fontSize: 11, fontFamily: 'JetBrains Mono' }} />
+              {/* A label goes under its point when the line has come down to it, so it never sits on the line. */}
+              <LabelList
+                dataKey="revenue"
+                content={({ x, y, value, index }) => {
+                  const v = Number(value)
+                  if (!(v > 0) || index == null) return null
+                  const below = index > 0 && v < months[index - 1].revenue
+                  return (
+                    <text x={Number(x)} y={Number(y) + (below ? 20 : -10)} textAnchor="middle" fill="#073B4C" fontSize={11} fontFamily="JetBrains Mono">
+                      {shortMoney(v)}
+                    </text>
+                  )
+                }}
+              />
             </Area>
           </AreaChart>
         </ResponsiveContainer>
