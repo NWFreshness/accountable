@@ -241,7 +241,11 @@ Where things are:
 | `--field-line` | Midnight at 18% | Sea Mist at 22% | input outlines |
 | `--dash` / `--dash-hover` | Midnight at 14% / 30% | Sea Mist at 18% / 35% | dashed "Add deal" button |
 | `--shade` | Midnight at 30% | Midnight at 30% | expected-revenue part of a pipeline track |
+| `--shade-key` | Midnight at 45% | Sea Mist at 35% | expected-revenue swatch in the Open pipeline key |
+| `--axis` | Midnight at 60% | Sea Mist at 72%, 5.5:1 | chart axis labels |
 | `--active` / `--on-active` | `#073B4C` / `#FFFFFF` | `#155468` / `#FFFFFF`, 8.4:1 | active tab and segmented button |
+| `--on-brand` | `#073B4C` | `#073B4C` | Midnight text and icons on brand fills: primary buttons, stage column headers, stage-change icons, bar labels |
+| `--on-deep` | `#FFFFFF` | `#FFFFFF` | white text on `--danger` and `--cerulean-deep` |
 | `--green` / `--green-text` | `#06D6A0` / `#037A5B` | `#06D6A0` / `#3FE3B8`, 8.1:1 | primary fill / small text |
 | `--green-hover` | `#05C493` | `#05C493` | primary button hover |
 | `--marigold` / `--marigold-text` | `#FFC145` / `#8A5A00` | `#FFC145` / `#FFD27A`, 9.3:1 | |
@@ -280,7 +284,7 @@ Light `-text` variants measure at least 5:1 on white. Dark `-text` variants meas
 3. Right, "Sales funnel": vertical steps from New to Won in stage colors, each labelled with its value.
 4. Below, two panels side by side: "Follow-ups" (overdue first with how many days late in Raspberry, then upcoming; each row has a done checkbox and links to its contact or deal) and "Recent activity" (grey type icon, description, record link, relative time).
 
-Charts use Recharts with the theme tokens, no chart borders, light gridlines in `--line`, and Instrument Sans for axis labels. Data labels are `--ink` and point centres `--panel`, so charts follow the mode.
+Charts use Recharts with the theme tokens, no chart borders, light gridlines in `--line`, and Instrument Sans for axis labels. Axis labels are `--axis`, line labels `--ink`, bar labels `--on-brand`, point centres `--panel`, and the tooltip a `--panel` box with a `--field-line` border, so charts follow the mode.
 
 **Copy.** Plain labels: "Add organization", "Log activity", "Delete deal", "Save", "Cancel". Empty states say what is missing and what to do ("No contacts match 'acme'. Clear search"). No exclamation marks. Money always with `$`.
 

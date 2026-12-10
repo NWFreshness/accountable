@@ -41,12 +41,12 @@ import {
 
 /** Column header colors from mockup B: the stage fill, with text dark enough to read on it. */
 const HEADER: Record<Stage, { background: string; color: string }> = {
-  New: { background: STAGE_COLOR.New.fill, color: '#073B4C' },
-  Qualified: { background: STAGE_COLOR.Qualified.fill, color: '#073B4C' },
-  Proposal: { background: STAGE_COLOR.Proposal.fill, color: '#073B4C' },
-  Negotiation: { background: '#0E7699', color: '#fff' },
-  Won: { background: '#073B4C', color: '#fff' },
-  Lost: { background: '#E4ECEE', color: '#073B4C' },
+  New: { background: STAGE_COLOR.New.fill, color: 'var(--on-brand)' },
+  Qualified: { background: STAGE_COLOR.Qualified.fill, color: 'var(--on-brand)' },
+  Proposal: { background: STAGE_COLOR.Proposal.fill, color: 'var(--on-brand)' },
+  Negotiation: { background: 'var(--cerulean-deep)', color: 'var(--on-deep)' },
+  Won: { background: 'var(--won)', color: 'var(--on-won)' },
+  Lost: { background: 'var(--tint)', color: 'var(--ink)' },
 }
 
 export function Pipeline() {

@@ -1,6 +1,6 @@
 # Status
 
-The MVP in `docs/changes/mvp/intent.md` is built, following `docs/changes/mvp/plan.md`. `docs/spec.md` describes the product as it stands. All automated tests pass. Success criterion 8, a person using it end to end in a real browser, is still to do (see "Still to do").
+The MVP in `docs/changes/mvp/intent.md` is built, following `docs/changes/mvp/plan.md`. Dark mode (`docs/changes/dark-mode/`) is built, following its plan. `docs/spec.md` describes the product as it stands. All automated tests pass. Success criterion 8, a person using it end to end in a real browser, is still to do (see "Still to do").
 
 ## How to run it
 
@@ -30,8 +30,8 @@ The data lives in `data/accountable.db`. It is created with the sample data the 
 ## Tests
 
 - Backend: 88 pytest tests covering every rule in the spec (R9–R15, R31, R33) and the reset command.
-- Frontend: 33 Vitest tests for formats, badges, the table, the delete wording, the activity form and the pipeline totals.
-- End to end: 38 Playwright tests, at least one per success criterion 1 to 6.
+- Frontend: Vitest tests for formats, badges, the light/dark mode store and toggle, the table, the delete wording, the activity form and the pipeline totals.
+- End to end: 44 Playwright tests, at least one per success criterion 1 to 6, and six for dark mode (`e2e/mode.spec.ts`). `e2e/screenshots.spec.ts` saves the dark-mode screenshots and runs only with `SCREENSHOTS=1`.
 
 ## Choices made while building
 
@@ -44,6 +44,7 @@ The data lives in `data/accountable.db`. It is created with the sample data the 
 ## Still to do
 
 - Success criterion 8: someone uses every section and action in a real browser, the way a salesperson would, with the console open. The automated tests and screenshots checked by Claude are not a substitute.
+- Dark mode: a person walks every section, dialog and message in both modes in Chrome, by eye, with the console open (dark-mode plan, Phase 5). Claude checked screenshots of the main screens only, and the chart tooltip only in code.
 - Not checked: Windows and macOS (only run on Linux), and screen widths below 1440 px.
 
 ## Review findings (2026-12-09)
@@ -121,3 +122,4 @@ Nits:
 - 2026-12-09: `npm run check` added: Prettier and ESLint (TypeScript, React Hooks, jsx-a11y, complexity 15), ruff format and check (C901 at 15), tsc and ty, gitleaks (`.gitleaks.toml` allows the git-ignored `.env`), then `npm test` with 80% unit line coverage. `npm run check:quick` skips the end-to-end tests, and `npm run format` fixes the formatting. To pass, the code was reformatted; ty's `None` findings were fixed with `lastrowid` and `scalar_one()`; `autoFocus` was replaced by `RecordDialog` focusing the field marked `data-autofocus`; `DealForm` was split; and Pipeline's layout ref now updates in an effect. New Vitest tests raised frontend coverage from 36% to 97%. `npm run check` passes (88 + 99 + 38 tests).
 - 2026-12-10: CI added: `.github/workflows/ci.yml` runs one job, `check`, on every push to any branch. It installs gitleaks and runs `npm run secrets` first, then sets up Node 26 and uv (`astral-sh/setup-uv@v10.4.2`, latest uv), runs `npm ci` and `npm run check` with the runner's Google Chrome, and uploads `playwright-report/` if the run fails. Playwright writes that HTML report only when `CI` is set. No secrets used.
 - 2026-12-10: Hooks added. Lefthook (`lefthook.yml`, installed by `postinstall`, as npm blocks lefthook's own install script) runs on pre-commit: Prettier and ruff format the staged files and restage them, then `npm run lint`, `npm run typecheck` and `gitleaks git --pre-commit --staged`; no tests. Claude Code hooks in `.claude/settings.json`: a Stop hook runs `npm run check:quick` and sends failures back once (it lets Claude stop when `stop_hook_active` is set), and a PreToolUse hook refuses Edit, Write, MultiEdit and NotebookEdit on `.env` and `.env.*` except `.env.example`. Fixed `.prettierignore`: its `{ts,tsx,css}` braces matched nothing, so Prettier had never checked the frontend; the 33 unformatted frontend files were formatted. `npm run check` passes (88 + 99 + 38).
+- 2026-12-10: Dark mode built (`docs/changes/dark-mode/plan.md`). Every color in `theme.css` is now a token, with one `:root[data-mode='dark']` block for the dark values; badges, charts and pipeline headers read tokens instead of hex values. Light mode was checked pixel for pixel against screenshots taken before the change: identical apart from the new toggle. New tokens beyond the spec's table: `--on-brand`, `--on-deep`, `--shade-key`, `--axis` (now in the spec). Primary buttons and stage-change icons now set Midnight text explicitly, so it stays Midnight in dark mode. `src/mode.ts` stores the choice in `localStorage` (`accountable-mode`); an inline script in `index.html` applies it before the first paint. Sun/moon toggle in the top bar. Screenshots of the dashboard and pipeline in both modes in `docs/changes/dark-mode/`. `npm run check` passes (88 + 110 + 44). One run hit a failure in the pipeline test "a second drag made while the first move is saving is kept"; it then passed 38 times in a row and on the next full run, so it looks like a timing flake unrelated to this change.

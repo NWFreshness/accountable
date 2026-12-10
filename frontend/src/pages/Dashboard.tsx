@@ -26,7 +26,7 @@ export function revenueTicks(max: number): number[] {
   const step = [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s >= max / 3)!
   return Array.from({ length: Math.ceil(max / step) + 1 }, (_, i) => i * step)
 }
-const tick = { fill: 'rgb(7 59 76 / 60%)', fontSize: 12, fontFamily: 'Instrument Sans' }
+const tick = { fill: 'var(--axis)', fontSize: 12, fontFamily: 'Instrument Sans' }
 const monthLabel = (ym: string) =>
   parseDate(`${ym}-01`).toLocaleDateString('en-US', { month: 'short' })
 const monthName = (ym: string) =>
@@ -107,11 +107,11 @@ function Hero({ data }: { data: Data }) {
           >
             <defs>
               <linearGradient id="revenue-fill" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0" stopColor="#06D6A0" stopOpacity={0.22} />
-                <stop offset="1" stopColor="#06D6A0" stopOpacity={0} />
+                <stop offset="0" stopColor="var(--green)" stopOpacity={0.22} />
+                <stop offset="1" stopColor="var(--green)" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid vertical={false} stroke="rgb(7 59 76 / 8%)" />
+            <CartesianGrid vertical={false} stroke="var(--line)" />
             {/* band scale puts each point over its month's bar below */}
             <XAxis dataKey="label" scale="band" hide />
             <YAxis
@@ -125,16 +125,17 @@ function Hero({ data }: { data: Data }) {
               tickLine={false}
             />
             <Tooltip
+              contentStyle={{ background: 'var(--panel)', borderColor: 'var(--field-line)' }}
               formatter={(v) => [money(Number(v)), 'Revenue won']}
               labelStyle={{ fontWeight: 600 }}
             />
             <Area
               type="linear"
               dataKey="revenue"
-              stroke="#06D6A0"
+              stroke="var(--green)"
               strokeWidth={3}
               fill="url(#revenue-fill)"
-              dot={{ r: 3.5, fill: '#fff', stroke: '#037A5B', strokeWidth: 2 }}
+              dot={{ r: 3.5, fill: 'var(--panel)', stroke: 'var(--green-text)', strokeWidth: 2 }}
               isAnimationActive={false}
             >
               {/* A label goes under its point when the line has come down to it, so it never sits on the line. */}
@@ -149,7 +150,7 @@ function Hero({ data }: { data: Data }) {
                       x={Number(x)}
                       y={Number(y) + (below ? 20 : -10)}
                       textAnchor="middle"
-                      fill="#073B4C"
+                      fill="var(--ink)"
                       fontSize={11}
                       fontFamily="JetBrains Mono"
                     >
@@ -182,7 +183,7 @@ function Hero({ data }: { data: Data }) {
             />
             <Bar
               dataKey="deals"
-              fill="#FFC145"
+              fill="var(--marigold)"
               radius={[5, 5, 2, 2]}
               maxBarSize={28}
               isAnimationActive={false}
@@ -192,7 +193,7 @@ function Hero({ data }: { data: Data }) {
                 position="insideTop"
                 formatter={(v) => (Number(v) > 0 ? String(v) : '')}
                 style={{
-                  fill: '#073B4C',
+                  fill: 'var(--on-brand)',
                   fontSize: 11,
                   fontWeight: 600,
                   fontFamily: 'JetBrains Mono',
@@ -238,11 +239,11 @@ function OpenPipeline({ data }: { data: Data }) {
       ))}
       <div className="key">
         <span>
-          <i style={{ background: '#06D6A0' }} />
+          <i style={{ background: 'var(--green)' }} />
           Value
         </span>
         <span>
-          <i style={{ background: 'rgb(7 59 76 / 45%)' }} />
+          <i style={{ background: 'var(--shade-key)' }} />
           Expected revenue
         </span>
       </div>

@@ -5,6 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="data:," />
     <title>Accountable</title>
+    <script>
+      // Apply the saved mode before the first paint, so dark mode never flashes light (spec R35).
+      // Same key and attribute as src/mode.ts.
+      try {
+        if (localStorage.getItem('accountable-mode') === 'dark')
+          document.documentElement.dataset.mode = 'dark'
+      } catch {
+        // Storage blocked: stay in light mode.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

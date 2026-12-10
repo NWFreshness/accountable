@@ -5,7 +5,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mockFetch, renderWithApp } from '../test-utils'
 import { TopBar } from './TopBar'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  localStorage.clear()
+  delete document.documentElement.dataset.mode
+})
 
 function renderBar() {
   return renderWithApp(
@@ -69,5 +73,40 @@ describe('TopBar', () => {
     )
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(screen.getByText('Home')).toBeInTheDocument()
+  })
+
+  it('switches to dark mode and back, and remembers the choice', async () => {
+    mockFetch({})
+    renderBar()
+    const toDark = screen.getByRole('button', { name: 'Switch to dark mode' })
+    expect(toDark.querySelector('.lucide-moon')).not.toBeNull()
+
+    await userEvent.click(toDark)
+    expect(document.documentElement).toHaveAttribute('data-mode', 'dark')
+    expect(localStorage.getItem('accountable-mode')).toBe('dark')
+    const toLight = screen.getByRole('button', { name: 'Switch to light mode' })
+    expect(toLight.querySelector('.lucide-sun')).not.toBeNull()
+
+    await userEvent.click(toLight)
+    expect(document.documentElement).not.toHaveAttribute('data-mode')
+    expect(localStorage.getItem('accountable-mode')).toBe('light')
+    expect(screen.getByRole('button', { name: 'Switch to dark mode' })).toBeInTheDocument()
+  })
+
+  it('starts in dark mode when dark is saved', () => {
+    localStorage.setItem('accountable-mode', 'dark')
+    mockFetch({})
+    renderBar()
+    expect(screen.getByRole('button', { name: 'Switch to light mode' })).toBeInTheDocument()
+  })
+
+  it('puts the toggle on the right, after Add deal', () => {
+    mockFetch({})
+    renderBar()
+    const buttons = within(screen.getByRole('banner')).getAllByRole('button')
+    expect(buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent?.trim())).toEqual([
+      'Add deal',
+      'Switch to dark mode',
+    ])
   })
 })
