@@ -25,9 +25,14 @@ test('add a lead with only a name, and a customer with an organization', async (
 test('filter by status', async ({ page }) => {
   const all = await rows(page).count()
   for (const status of ['Lead', 'Qualified', 'Customer']) {
-    await page.getByRole('group', { name: 'Filter by status' }).getByRole('button', { name: new RegExp(`^${status}`) }).click()
+    await page
+      .getByRole('group', { name: 'Filter by status' })
+      .getByRole('button', { name: new RegExp(`^${status}`) })
+      .click()
     await expect(page).toHaveURL(new RegExp(`status=${status.toLowerCase()}`))
-    await expect.poll(async () => [...new Set(await rows(page).locator('td:nth-child(2)').allInnerTexts())]).toEqual([status])
+    await expect
+      .poll(async () => [...new Set(await rows(page).locator('td:nth-child(2)').allInnerTexts())])
+      .toEqual([status])
   }
   await page.getByRole('button', { name: /^All/ }).click()
   await expect(rows(page)).toHaveCount(all)
@@ -53,7 +58,11 @@ test('edit a contact', async ({ page }) => {
 
 test('delete a contact deletes their activities and keeps their deals', async ({ page }) => {
   await row(page, 'Dana Okafor').getByRole('button', { name: 'Delete Dana Okafor' }).click()
-  await confirmDelete(page, 'contact', 'Their 1 activity will be deleted. 2 deals will be kept, with no main contact.')
+  await confirmDelete(
+    page,
+    'contact',
+    'Their 1 activity will be deleted. 2 deals will be kept, with no main contact.',
+  )
   await page.reload()
   await expect(row(page, 'Dana Okafor')).toHaveCount(0)
   const deals = await apiGet<{ name: string; contact_id: number | null }[]>(page, '/deals')

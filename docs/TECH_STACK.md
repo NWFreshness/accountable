@@ -13,6 +13,7 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 
 - `npm run dev` starts the backend and the frontend together
 - `npm test` runs all the tests and fails if any test fails
+- `npm run check` runs every check: Prettier, ESLint, ruff, tsc, ty, gitleaks, then `npm test` with coverage. `npm run check:quick` skips the end-to-end tests, and `npm run format` fixes the formatting
 - `npm run seed` resets the database to the sample data
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
@@ -22,5 +23,7 @@ Testing will cover:
 1. Unit tests for the frontend, using Vitest
 2. Unit tests for the backend, using pytest
 3. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome. They start the app themselves, so `npm test` needs nothing else running.
+
+Checks: Prettier and ESLint (typescript-eslint, react-hooks and jsx-a11y recommended rules) for TypeScript, ruff for Python, a complexity limit of 15 per function, tsc and ty for types, gitleaks for secrets (`.gitleaks.toml`), and 80% line coverage from `@vitest/coverage-v8` and `pytest-cov`. ESLint runs from the repo root with TypeScript 6, because typescript-eslint cannot use the frontend's TypeScript 7; `tsc` still uses TypeScript 7.
 
 The tests use a database of their own, so running them never changes your data.

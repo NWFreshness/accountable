@@ -69,9 +69,7 @@ activities = Table(
     Column("done", Boolean, nullable=False, default=False),
     Column("contact_id", Integer, ForeignKey("contacts.id", ondelete="CASCADE")),
     Column("deal_id", Integer, ForeignKey("deals.id", ondelete="CASCADE")),
-    CheckConstraint(
-        "(contact_id IS NULL) != (deal_id IS NULL)", name="activity_has_one_record"
-    ),
+    CheckConstraint("(contact_id IS NULL) != (deal_id IS NULL)", name="activity_has_one_record"),
 )
 
 

@@ -71,7 +71,11 @@ class Api:
         return r.json()
 
     def column(self, stage):
-        return [d["name"] for d in sorted(self.get("deals"), key=lambda d: d["position"]) if d["stage"] == stage]
+        return [
+            d["name"]
+            for d in sorted(self.get("deals"), key=lambda d: d["position"])
+            if d["stage"] == stage
+        ]
 
 
 @pytest.fixture

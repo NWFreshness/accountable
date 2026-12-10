@@ -30,7 +30,7 @@ def create_contact(body: ContactIn, engine: Eng):
         values = body.values()
         values.setdefault("status", "lead")
         check_links(conn, values)
-        id = conn.execute(insert(contacts).values(**values)).inserted_primary_key[0]
+        id = conn.execute(insert(contacts).values(**values)).lastrowid
         return contact_rows(conn, contacts.c.id == id)[0]
 
 
@@ -60,7 +60,9 @@ def contact_delete_impact(id: int, engine: Eng):
     with engine.connect() as conn:
         get_or_404(conn, contacts, id)
         return {
-            "activities": conn.execute(select(func.count()).where(activities.c.contact_id == id)).scalar(),
+            "activities": conn.execute(
+                select(func.count()).where(activities.c.contact_id == id)
+            ).scalar(),
             "deals": conn.execute(select(func.count()).where(deals.c.contact_id == id)).scalar(),
         }
 

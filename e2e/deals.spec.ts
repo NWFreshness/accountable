@@ -36,7 +36,9 @@ test('search, sort, and late deals stand out', async ({ page }) => {
 })
 
 test('edit a deal to Won makes its contact a customer and logs the change', async ({ page }) => {
-  await row(page, 'Fleet tracking pilot').getByRole('button', { name: 'Edit Fleet tracking pilot' }).click()
+  await row(page, 'Fleet tracking pilot')
+    .getByRole('button', { name: 'Edit Fleet tracking pilot' })
+    .click()
   await dialog(page).getByLabel('Stage').selectOption('Won')
   await save(page, 'Save')
   await page.reload()
@@ -52,8 +54,13 @@ test('delete a deal deletes its activities', async ({ page }) => {
   await confirmDelete(page, 'deal', 'Its 3 activities will be deleted.')
   await page.reload()
   await expect(row(page, 'Patient portal')).toHaveCount(0)
-  const priya = (await apiGet<{ id: number; name: string }[]>(page, '/contacts')).find((c) => c.name === 'Priya Nair')!
-  const detail = await apiGet<{ timeline: { deal_name: string | null }[] }>(page, `/contacts/${priya.id}`)
+  const priya = (await apiGet<{ id: number; name: string }[]>(page, '/contacts')).find(
+    (c) => c.name === 'Priya Nair',
+  )!
+  const detail = await apiGet<{ timeline: { deal_name: string | null }[] }>(
+    page,
+    `/contacts/${priya.id}`,
+  )
   expect(detail.timeline.some((a) => a.deal_name === 'Patient portal')).toBe(false)
 })
 

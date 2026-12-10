@@ -13,7 +13,11 @@ router = APIRouter(prefix="/organizations", tags=["organizations"])
 def list_organizations(engine: Eng):
     with engine.connect() as conn:
         n_contacts = dict(
-            conn.execute(select(contacts.c.organization_id, func.count()).group_by(contacts.c.organization_id)).all()
+            conn.execute(
+                select(contacts.c.organization_id, func.count()).group_by(
+                    contacts.c.organization_id
+                )
+            ).all()
         )
         open_deals = {
             org: (n, total)
@@ -35,7 +39,7 @@ def list_organizations(engine: Eng):
 @router.post("", status_code=201)
 def create_organization(body: OrganizationIn, engine: Eng):
     with engine.begin() as conn:
-        id = conn.execute(insert(organizations).values(**body.values())).inserted_primary_key[0]
+        id = conn.execute(insert(organizations).values(**body.values())).lastrowid
         return get_or_404(conn, organizations, id)
 
 
@@ -67,8 +71,12 @@ def organization_delete_impact(id: int, engine: Eng):
     with engine.connect() as conn:
         get_or_404(conn, organizations, id)
         return {
-            "contacts": conn.execute(select(func.count()).where(contacts.c.organization_id == id)).scalar(),
-            "deals": conn.execute(select(func.count()).where(deals.c.organization_id == id)).scalar(),
+            "contacts": conn.execute(
+                select(func.count()).where(contacts.c.organization_id == id)
+            ).scalar(),
+            "deals": conn.execute(
+                select(func.count()).where(deals.c.organization_id == id)
+            ).scalar(),
         }
 
 

@@ -1,12 +1,16 @@
 import { expect, test } from './fixtures'
 import { dialog, row, save } from './helpers'
 
-test('an activity with a follow-up logged on a deal shows on the deal, its contact and the dashboard', async ({ page }) => {
+test('an activity with a follow-up logged on a deal shows on the deal, its contact and the dashboard', async ({
+  page,
+}) => {
   await page.goto('/deals')
   await row(page, 'Branch kiosks').click()
   await page.getByRole('button', { name: 'Log activity' }).click()
   await dialog(page).getByLabel('Email').check()
-  await dialog(page).getByLabel(/What happened/).fill('Sent the kiosk pricing to Ben')
+  await dialog(page)
+    .getByLabel(/What happened/)
+    .fill('Sent the kiosk pricing to Ben')
   const followUp = new Date(Date.now() + 2 * 864e5)
   const iso = `${followUp.getFullYear()}-${String(followUp.getMonth() + 1).padStart(2, '0')}-${String(followUp.getDate()).padStart(2, '0')}`
   await dialog(page).getByLabel('Follow up on').fill(iso)
@@ -24,10 +28,14 @@ test('an activity with a follow-up logged on a deal shows on the deal, its conta
   await expect(followUps).toContainText('Sent the kiosk pricing to Ben')
 
   // Marked done, it leaves the dashboard.
-  await followUps.getByRole('checkbox', { name: 'Mark done: Sent the kiosk pricing to Ben' }).click()
+  await followUps
+    .getByRole('checkbox', { name: 'Mark done: Sent the kiosk pricing to Ben' })
+    .click()
   await expect(followUps).not.toContainText('Sent the kiosk pricing to Ben')
   await page.reload()
-  await expect(page.getByRole('region', { name: 'Follow-ups' })).not.toContainText('Sent the kiosk pricing to Ben')
+  await expect(page.getByRole('region', { name: 'Follow-ups' })).not.toContainText(
+    'Sent the kiosk pricing to Ben',
+  )
 })
 
 test('the timeline is newest first, and a stage change adds an entry', async ({ page }) => {
@@ -50,7 +58,9 @@ test('edit and delete an activity', async ({ page }) => {
   await row(page, 'Hannah Kim').click()
   const entry = page.getByTestId('timeline-entry').filter({ hasText: 'chamber of commerce' })
   await entry.getByRole('button', { name: /Edit activity/ }).click()
-  await dialog(page).getByLabel(/What happened/).fill('Met Hannah at the spring trade fair')
+  await dialog(page)
+    .getByLabel(/What happened/)
+    .fill('Met Hannah at the spring trade fair')
   await save(page, 'Save')
   await expect(page.getByText('Met Hannah at the spring trade fair')).toBeVisible()
 

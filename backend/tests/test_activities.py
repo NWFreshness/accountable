@@ -4,7 +4,11 @@ import pytest
 @pytest.mark.parametrize("links", [{}, {"contact_id": "c", "deal_id": "d"}])
 def test_activity_needs_exactly_one_record(client, api, links):
     c, d = api.contact(), api.deal()
-    body = {"type": "note", "description": "x", **{k: (c if v == "c" else d)["id"] for k, v in links.items()}}
+    body = {
+        "type": "note",
+        "description": "x",
+        **{k: (c if v == "c" else d)["id"] for k, v in links.items()},
+    }
     assert client.post("/api/activities", json=body).status_code == 422
 
 
@@ -26,7 +30,9 @@ def test_stage_changes_cannot_be_edited_or_deleted(client, api):
     d = api.deal()
     api.move(d["id"], "Proposal", 0)
     [entry] = api.get(f"deals/{d['id']}")["timeline"]
-    assert client.patch(f"/api/activities/{entry['id']}", json={"description": "x"}).status_code == 409
+    assert (
+        client.patch(f"/api/activities/{entry['id']}", json={"description": "x"}).status_code == 409
+    )
     assert client.delete(f"/api/activities/{entry['id']}").status_code == 409
 
 

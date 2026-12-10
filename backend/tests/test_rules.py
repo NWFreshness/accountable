@@ -7,7 +7,14 @@ from backend.app import rules
 
 @pytest.mark.parametrize(
     "stage, probability",
-    [("New", 10), ("Qualified", 25), ("Proposal", 50), ("Negotiation", 75), ("Won", 100), ("Lost", 0)],
+    [
+        ("New", 10),
+        ("Qualified", 25),
+        ("Proposal", 50),
+        ("Negotiation", 75),
+        ("Won", 100),
+        ("Lost", 0),
+    ],
 )
 def test_usual_probability(stage, probability):
     assert rules.PROBABILITY[stage] == probability

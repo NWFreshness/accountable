@@ -5,7 +5,7 @@ def test_new_deal_goes_to_the_bottom_of_its_column(api):
 
 
 def test_move_within_a_column(api):
-    a, b, c = (api.deal(n, stage="Proposal") for n in "ABC")
+    _a, _b, c = (api.deal(n, stage="Proposal") for n in "ABC")
     api.move(c["id"], "Proposal", 0)
     assert api.column("Proposal") == ["C", "A", "B"]
     api.move(c["id"], "Proposal", 1)
@@ -58,5 +58,8 @@ def test_edit_to_a_new_stage_puts_the_deal_at_the_bottom(api):
 
 def test_move_rejects_unknown_stage_and_deal(client, api):
     d = api.deal()
-    assert client.post(f"/api/deals/{d['id']}/move", json={"stage": "Maybe", "index": 0}).status_code == 422
+    assert (
+        client.post(f"/api/deals/{d['id']}/move", json={"stage": "Maybe", "index": 0}).status_code
+        == 422
+    )
     assert client.post("/api/deals/999/move", json={"stage": "New", "index": 0}).status_code == 404

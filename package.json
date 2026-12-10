@@ -9,12 +9,26 @@
     "dev": "concurrently -k -n api,web -c cyan,green \"uv run uvicorn backend.app.main:app --port 8000\" \"npm -w frontend run dev -- --open\"",
     "seed": "uv run python -m backend.app.seed",
     "test": "npm run test:api && npm run test:web && npm run test:e2e",
-    "test:api": "uv run pytest -q",
+    "test:api": "uv run pytest -q --cov --cov-report=term",
     "test:web": "npm -w frontend run test",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "lint": "prettier --check . && eslint --max-warnings 0 . && uv run ruff format --check . && uv run ruff check .",
+    "typecheck": "npm -w frontend run typecheck && uv run ty check",
+    "secrets": "gitleaks dir . --redact --no-banner && gitleaks git --redact --no-banner",
+    "format": "prettier --write . && uv run ruff format . && uv run ruff check --fix .",
+    "check:quick": "npm run lint && npm run typecheck && npm run secrets && npm run test:api && npm run test:web",
+    "check": "npm run check:quick && npm run test:e2e"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.65.2",
-    "concurrently": "^10.1.0"
+    "concurrently": "^10.1.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0"
   }
 }

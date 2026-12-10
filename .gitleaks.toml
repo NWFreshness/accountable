@@ -1,0 +1,15 @@
+# gitleaks config: the default rules, skipping files git ignores that are not ours to check.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Git-ignored local files: secrets belong in .env, and dependencies and build output are not our code"
+paths = [
+  '''(^|/)\.env$''',
+  '''(^|/)node_modules/''',
+  '''(^|/)\.venv/''',
+  '''(^|/)\.git/''',
+  '''^data/''',
+  '''^test-results/''',
+  '''(^|/)coverage/''',
+]

@@ -2,6 +2,7 @@
 
 import sys
 from datetime import datetime, time, timedelta
+from itertools import pairwise
 
 from sqlalchemy import delete, insert
 from sqlalchemy.engine import Engine
@@ -11,16 +12,46 @@ from .db import activities, contacts, deals, make_engine, organizations
 
 ORGANIZATIONS = [
     # name, industry, website, notes
-    ("Northwind Clinics", "Healthcare", "northwindclinics.com", "Four clinics in the metro area. Ana runs operations."),
-    ("Harbor Lane Bakery", "Food and drink", "harborlanebakery.com", "Three shops, opening a fourth in spring."),
+    (
+        "Northwind Clinics",
+        "Healthcare",
+        "northwindclinics.com",
+        "Four clinics in the metro area. Ana runs operations.",
+    ),
+    (
+        "Harbor Lane Bakery",
+        "Food and drink",
+        "harborlanebakery.com",
+        "Three shops, opening a fourth in spring.",
+    ),
     ("Ridgeway Logistics", "Logistics", "ridgewaylogistics.com", "Regional haulier, 120 trucks."),
-    ("Copperleaf Studio", "Professional services", "copperleaf.studio", "Design studio. Pays on time."),
+    (
+        "Copperleaf Studio",
+        "Professional services",
+        "copperleaf.studio",
+        "Design studio. Pays on time.",
+    ),
     ("Alder & Finch Law", "Professional services", "alderfinch.law", ""),
-    ("Bluewater Marine", "Marine services", "bluewatermarine.com", "Boat servicing on the coast. Wants a second site."),
+    (
+        "Bluewater Marine",
+        "Marine services",
+        "bluewatermarine.com",
+        "Boat servicing on the coast. Wants a second site.",
+    ),
     ("Meridian Foods", "Food and drink", "meridianfoods.com", "Wholesale distributor."),
     ("Saltbox Hotels", "Hospitality", "saltboxhotels.com", "Two boutique hotels."),
-    ("Kestrel Engineering", "Manufacturing", "kestreleng.com", "Precision parts. Slow to approve spend."),
-    ("Pinecrest Schools", "Education", "pinecrestschools.org", "Five schools, budget set each June."),
+    (
+        "Kestrel Engineering",
+        "Manufacturing",
+        "kestreleng.com",
+        "Precision parts. Slow to approve spend.",
+    ),
+    (
+        "Pinecrest Schools",
+        "Education",
+        "pinecrestschools.org",
+        "Five schools, budget set each June.",
+    ),
     ("Orchard Health", "Healthcare", "orchardhealth.com", ""),
     ("Granite Peak Outfitters", "Retail", "granitepeak.com", "Outdoor gear, strong online sales."),
     ("Tidewater Credit Union", "Finance", "tidewatercu.org", "Eight branches."),
@@ -120,43 +151,135 @@ DEALS = [
 ]
 
 # Lost deals were lost from this stage.
-LOST_FROM = {"Lab equipment lease": "Negotiation", "Billing audit": "Proposal", "Telematics bid": "Proposal"}
+LOST_FROM = {
+    "Lab equipment lease": "Negotiation",
+    "Billing audit": "Proposal",
+    "Telematics bid": "Proposal",
+}
 
 # Logged activities: (deal or contact name, type, description, days ago, hour, follow-up in days from today, done)
 ACTIVITIES = [
-    ("Multi-site rollout", "call", "Dana sent contract redlines on liability and payment terms", 9, 10, -6, False),
+    (
+        "Multi-site rollout",
+        "call",
+        "Dana sent contract redlines on liability and payment terms",
+        9,
+        10,
+        -6,
+        False,
+    ),
     ("CAD licences", "email", "Jun asked for a quote for 12 seats instead of 10", 6, 14, -3, False),
-    ("Marcus Lee", "call", "Marcus wants to split the replatform into two phases", 4, 11, -1, False),
+    (
+        "Marcus Lee",
+        "call",
+        "Marcus wants to split the replatform into two phases",
+        4,
+        11,
+        -1,
+        False,
+    ),
     ("Data warehouse", "call", "Iris confirmed the board approved the budget", 1, 9, 1, False),
     ("Patient portal", "call", "Priya wants single sign-on in phase 1", 0, 8, 2, False),
     ("Branch kiosks", "email", "Sent kiosk spec sheet to Ben", 2, 15, 3, False),
     ("Device leasing", "note", "Pinecrest needs devices before the spring term", 3, 13, 5, False),
     ("Second site setup", "call", "Owen asked for a second site in Q2", 6, 10, 6, False),
     ("Service contracts", "email", "Sent Lena the service contract draft", 8, 16, 12, False),
-    ("Route optimisation", "note", "Raj will share route data after the holidays", 5, 12, 20, False),
+    (
+        "Route optimisation",
+        "note",
+        "Raj will share route data after the holidays",
+        5,
+        12,
+        20,
+        False,
+    ),
     ("Phase 1 rollout", "email", "Sent the signed order form to Ana", 1, 17, None, False),
     ("Leo Hart", "note", "Leo prefers quarterly billing", 2, 11, None, False),
-    ("Booking engine", "call", "Go-live call with Leo, all rooms bookable online", 20, 10, -14, True),
+    (
+        "Booking engine",
+        "call",
+        "Go-live call with Leo, all rooms bookable online",
+        20,
+        10,
+        -14,
+        True,
+    ),
     ("Warehouse scanners", "call", "Victor wants a site visit before sign-off", 10, 14, -2, True),
-    ("Guest Wi-Fi upgrade", "email", "Shared coverage survey results with Nina", 12, 9, None, False),
-    ("Fleet tracking pilot", "call", "Intro call with Omar, 20 trucks for the pilot", 14, 15, None, False),
+    (
+        "Guest Wi-Fi upgrade",
+        "email",
+        "Shared coverage survey results with Nina",
+        12,
+        9,
+        None,
+        False,
+    ),
+    (
+        "Fleet tracking pilot",
+        "call",
+        "Intro call with Omar, 20 trucks for the pilot",
+        14,
+        15,
+        None,
+        False,
+    ),
     ("Brand site rebuild", "email", "Felix sent the brief", 16, 10, None, False),
-    ("Document workflow", "note", "Henry is collecting requirements from the partners", 18, 12, None, False),
+    (
+        "Document workflow",
+        "note",
+        "Henry is collecting requirements from the partners",
+        18,
+        12,
+        None,
+        False,
+    ),
     ("Annual support", "call", "Ana asked about support for the new clinics", 7, 16, None, False),
-    ("POS rollout", "email", "Tessa wants the same terminals as the other shops", 11, 9, None, False),
+    (
+        "POS rollout",
+        "email",
+        "Tessa wants the same terminals as the other shops",
+        11,
+        9,
+        None,
+        False,
+    ),
     ("Lab equipment lease", "call", "Erik chose a cheaper supplier", 15, 11, None, False),
     ("Billing audit", "email", "Martin put the audit on hold for a year", 29, 10, None, False),
     ("Telematics bid", "call", "Clara said the board picked the incumbent", 48, 14, None, False),
     ("Jonah Fields", "call", "Jonah may refer two of his clients", 21, 13, None, False),
     ("Chloe Durand", "email", "Chloe asked for a price list", 26, 10, None, False),
     ("Hannah Kim", "note", "Met Hannah at the chamber of commerce breakfast", 35, 8, None, False),
-    ("Isaac Bloom", "call", "Isaac wants to talk about a second project next year", 9, 15, None, False),
-    ("Ruth Mensah", "email", "Ruth asked for references from other dental groups", 13, 11, None, False),
+    (
+        "Isaac Bloom",
+        "call",
+        "Isaac wants to talk about a second project next year",
+        9,
+        15,
+        None,
+        False,
+    ),
+    (
+        "Ruth Mensah",
+        "email",
+        "Ruth asked for references from other dental groups",
+        13,
+        11,
+        None,
+        False,
+    ),
     ("Kate Morgan", "note", "Kate handles day-to-day dispatch questions", 40, 10, None, False),
     ("Yusuf Arslan", "call", "Yusuf is reviewing fleet costs for next year", 17, 14, None, False),
     ("Sofia Ricci", "email", "Sofia sent the vendor security questionnaire", 60, 9, None, False),
     ("Mei Chen", "note", "Mei will run the device rollout at each school", 22, 12, None, False),
-    ("Diego Alvarez", "call", "Diego wants handheld scanners for stock counts", 30, 16, None, False),
+    (
+        "Diego Alvarez",
+        "call",
+        "Diego wants handheld scanners for stock counts",
+        30,
+        16,
+        None,
+        False,
+    ),
     ("Victor Hale", "email", "Victor confirmed the budget owner for scanners", 19, 13, None, False),
 ]
 
@@ -164,8 +287,8 @@ ACTIVITIES = [
 def seed(engine: Engine) -> None:
     """Replace every record with the sample data."""
     today = rules.today()
-    at = lambda days_ago, hour: datetime.combine(today - timedelta(days=days_ago), time(hour, 0))  # noqa: E731
-    in_days = lambda n: None if n is None else today + timedelta(days=n)  # noqa: E731
+    at = lambda days_ago, hour: datetime.combine(today - timedelta(days=days_ago), time(hour, 0))
+    in_days = lambda n: None if n is None else today + timedelta(days=n)
 
     with engine.begin() as conn:
         for table in (activities, deals, contacts, organizations):
@@ -174,8 +297,10 @@ def seed(engine: Engine) -> None:
         org_ids = {}
         for name, industry, website, notes in ORGANIZATIONS:
             org_ids[name] = conn.execute(
-                insert(organizations).values(name=name, industry=industry, website=website, notes=notes or None)
-            ).inserted_primary_key[0]
+                insert(organizations).values(
+                    name=name, industry=industry, website=website, notes=notes or None
+                )
+            ).lastrowid
 
         contact_ids = {}
         for i, (name, title, org, status) in enumerate(CONTACTS):
@@ -189,7 +314,7 @@ def seed(engine: Engine) -> None:
                     email=f"{name.split()[0].lower()}@{domain}",
                     phone=f"(555) {100 + i * 7:03d}-{1000 + i * 137 % 9000:04d}",
                 )
-            ).inserted_primary_key[0]
+            ).lastrowid
 
         deal_ids = {}
         positions = {s: 0 for s in rules.STAGES}
@@ -205,7 +330,7 @@ def seed(engine: Engine) -> None:
                     organization_id=org_ids[org],
                     contact_id=contact_ids[contact],
                 )
-            ).inserted_primary_key[0]
+            ).lastrowid
             positions[stage] += 1
 
             # Stage history: one entry per move, spaced out before the close date (or before today).
@@ -216,8 +341,12 @@ def seed(engine: Engine) -> None:
                 path = rules.STAGES[: rules.STAGES.index(last) + 1] + ["Lost"]
             else:
                 path = rules.STAGES[: rules.STAGES.index(stage) + 1]
-            end = -close if stage in rules.CLOSED_STAGES else 3 + len(name) % 5
-            for step, (old, new) in enumerate(zip(path, path[1:])):
+            if stage in rules.CLOSED_STAGES:
+                assert close is not None  # every closed sample deal has a close date
+                end = -close
+            else:
+                end = 3 + len(name) % 5
+            for step, (old, new) in enumerate(pairwise(path)):
                 days_ago = end + (len(path) - 2 - step) * 11
                 conn.execute(
                     insert(activities).values(
@@ -230,7 +359,11 @@ def seed(engine: Engine) -> None:
                 )
 
         for record, kind, text, days_ago, hour, follow_up, done in ACTIVITIES:
-            link = {"deal_id": deal_ids[record]} if record in deal_ids else {"contact_id": contact_ids[record]}
+            link = (
+                {"deal_id": deal_ids[record]}
+                if record in deal_ids
+                else {"contact_id": contact_ids[record]}
+            )
             conn.execute(
                 insert(activities).values(
                     type=kind,

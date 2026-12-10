@@ -28,7 +28,7 @@ def create_deal(body: DealIn, engine: Eng):
         if values["stage"] == "Won":
             rules.make_customer(conn, values.get("contact_id"))
         values["position"] = rules.next_position(conn, values["stage"])
-        id = conn.execute(insert(deals).values(**values)).inserted_primary_key[0]
+        id = conn.execute(insert(deals).values(**values)).lastrowid
         return deal_row(conn, id)
 
 
@@ -63,7 +63,10 @@ def update_deal(id: int, body: DealPatch, engine: Eng):
             if "close_date" in values:
                 # A deal already closed keeps a close date no later than today.
                 values["close_date"] = rules.closing_date(new_stage, values["close_date"])
-            if new_stage == "Won" and values.get("contact_id", deal["contact_id"]) != deal["contact_id"]:
+            if (
+                new_stage == "Won"
+                and values.get("contact_id", deal["contact_id"]) != deal["contact_id"]
+            ):
                 # A won deal's new main contact is a customer too, as if the deal were won with them.
                 rules.make_customer(conn, values["contact_id"])
         if values:
@@ -77,7 +80,9 @@ def move_deal(id: int, body: Move, engine: Eng):
     with engine.begin() as conn:
         deal = get_or_404(conn, deals, id)
         if body.stage != deal["stage"]:
-            changes = rules.stage_change(conn, deal, body.stage, None, deal["close_date"], deal["contact_id"])
+            changes = rules.stage_change(
+                conn, deal, body.stage, None, deal["close_date"], deal["contact_id"]
+            )
             conn.execute(update(deals).where(deals.c.id == id).values(**changes))
             _renumber(conn, deal["stage"], [])
         column = [
@@ -99,7 +104,9 @@ def _renumber(conn, stage: str, ids: list[int]) -> None:
         ids = [
             r.id
             for r in conn.execute(
-                select(deals.c.id).where(deals.c.stage == stage).order_by(deals.c.position, deals.c.id)
+                select(deals.c.id)
+                .where(deals.c.stage == stage)
+                .order_by(deals.c.position, deals.c.id)
             )
         ]
     for position, deal_id in enumerate(ids):
@@ -110,7 +117,11 @@ def _renumber(conn, stage: str, ids: list[int]) -> None:
 def deal_delete_impact(id: int, engine: Eng):
     with engine.connect() as conn:
         get_or_404(conn, deals, id)
-        return {"activities": conn.execute(select(func.count()).where(activities.c.deal_id == id)).scalar()}
+        return {
+            "activities": conn.execute(
+                select(func.count()).where(activities.c.deal_id == id)
+            ).scalar()
+        }
 
 
 @router.delete("/{id}", status_code=204)

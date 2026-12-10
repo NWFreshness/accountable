@@ -22,13 +22,15 @@ def _editable(conn, id: int) -> None:
 def create_activity(body: ActivityIn, engine: Eng):
     values = body.values()
     if (values.get("contact_id") is None) == (values.get("deal_id") is None):
-        raise HTTPException(422, [{"loc": ["body", "contact_id"], "msg": "Give either a contact or a deal"}])
+        raise HTTPException(
+            422, [{"loc": ["body", "contact_id"], "msg": "Give either a contact or a deal"}]
+        )
     values.setdefault("happened_at", None)
     values["happened_at"] = values["happened_at"] or rules.now()
     values.setdefault("done", False)
     with engine.begin() as conn:
         check_links(conn, values)
-        id = conn.execute(insert(activities).values(**values)).inserted_primary_key[0]
+        id = conn.execute(insert(activities).values(**values)).lastrowid
         return _one(conn, id)
 
 

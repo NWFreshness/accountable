@@ -9,7 +9,12 @@ from sqlalchemy.engine import Connection, Engine
 from . import rules
 from .db import activities, contacts, deals, organizations
 
-SINGULAR = {"organizations": "organization", "contacts": "contact", "deals": "deal", "activities": "activity"}
+SINGULAR = {
+    "organizations": "organization",
+    "contacts": "contact",
+    "deals": "deal",
+    "activities": "activity",
+}
 
 
 def get_engine(request: Request) -> Engine:
@@ -28,10 +33,19 @@ def get_or_404(conn: Connection, table: Table, id: int) -> dict:
 
 def check_links(conn: Connection, values: dict) -> None:
     """A link to a record that does not exist is a client error, not a database crash."""
-    for field, table in (("organization_id", organizations), ("contact_id", contacts), ("deal_id", deals)):
+    for field, table in (
+        ("organization_id", organizations),
+        ("contact_id", contacts),
+        ("deal_id", deals),
+    ):
         id = values.get(field)
-        if id is not None and conn.execute(select(table.c.id).where(table.c.id == id)).first() is None:
-            raise HTTPException(422, [{"loc": ["body", field], "msg": f"No {SINGULAR[table.name]} with id {id}"}])
+        if (
+            id is not None
+            and conn.execute(select(table.c.id).where(table.c.id == id)).first() is None
+        ):
+            raise HTTPException(
+                422, [{"loc": ["body", field], "msg": f"No {SINGULAR[table.name]} with id {id}"}]
+            )
 
 
 def deal_rows(conn: Connection, *where) -> list[dict]:
@@ -47,7 +61,11 @@ def deal_rows(conn: Connection, *where) -> list[dict]:
             )
         )
         .where(*where)
-        .order_by(case({s: i for i, s in enumerate(rules.STAGES)}, value=deals.c.stage), deals.c.position, deals.c.id)
+        .order_by(
+            case({s: i for i, s in enumerate(rules.STAGES)}, value=deals.c.stage),
+            deals.c.position,
+            deals.c.id,
+        )
     )
     out = []
     for row in conn.execute(q).mappings():
@@ -93,4 +111,6 @@ def timeline(conn: Connection, *where, limit: int | None = None) -> list[dict]:
 def contact_timeline(conn: Connection, contact_id: int) -> list[dict]:
     """A contact's own activities, plus those of the deals where they are the main contact."""
     their_deals = select(deals.c.id).where(deals.c.contact_id == contact_id)
-    return timeline(conn, or_(activities.c.contact_id == contact_id, activities.c.deal_id.in_(their_deals)))
+    return timeline(
+        conn, or_(activities.c.contact_id == contact_id, activities.c.deal_id.in_(their_deals))
+    )

@@ -61,7 +61,11 @@ def test_lists_and_links(api):
     [contact] = api.get("contacts")
     assert contact["organization_name"] == "Acme"
     deal = next(d for d in api.get("deals") if d["name"] == "Open")
-    assert (deal["organization_name"], deal["contact_name"], deal["expected_revenue"]) == ("Acme", "Ada", 100)
+    assert (deal["organization_name"], deal["contact_name"], deal["expected_revenue"]) == (
+        "Acme",
+        "Ada",
+        100,
+    )
     detail = api.get(f"organizations/{org['id']}")
     assert [x["name"] for x in detail["contacts"]] == ["Ada"]
     assert {x["name"] for x in detail["deals"]} == {"Open", "Won"}

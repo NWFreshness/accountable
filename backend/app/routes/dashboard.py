@@ -30,7 +30,9 @@ def dashboard(engine: Eng):
         won = [
             d
             for d in all_deals
-            if d["stage"] == "Won" and d["close_date"] and (d["close_date"].year, d["close_date"].month) in months
+            if d["stage"] == "Won"
+            and d["close_date"]
+            and (d["close_date"].year, d["close_date"].month) in months
         ]
 
         def expected(ds):
@@ -39,8 +41,14 @@ def dashboard(engine: Eng):
         by_month = [
             {
                 "month": f"{y}-{m:02d}",
-                "revenue": sum(d["value"] for d in won if (d["close_date"].year, d["close_date"].month) == (y, m)),
-                "deals": sum(1 for d in won if (d["close_date"].year, d["close_date"].month) == (y, m)),
+                "revenue": sum(
+                    d["value"]
+                    for d in won
+                    if (d["close_date"].year, d["close_date"].month) == (y, m)
+                ),
+                "deals": sum(
+                    1 for d in won if (d["close_date"].year, d["close_date"].month) == (y, m)
+                ),
             }
             for y, m in months
         ]
@@ -58,7 +66,11 @@ def dashboard(engine: Eng):
         won_value = sum(d["value"] for d in won)
         all_won_value = sum(d["value"] for d in all_deals if d["stage"] == "Won")
         funnel = [
-            {"stage": s, "value": sum(st["value"] for st in stages[i:]) + all_won_value}
+            {
+                "stage": s,
+                "value": sum(d["value"] for d in open_deals if d["stage"] in rules.OPEN_STAGES[i:])
+                + all_won_value,
+            }
             for i, s in enumerate(rules.OPEN_STAGES)
         ] + [{"stage": "Won", "value": all_won_value}]
 
@@ -73,7 +85,10 @@ def dashboard(engine: Eng):
 
         return {
             "today": today,
-            "open_pipeline": {"value": sum(d["value"] for d in open_deals), "count": len(open_deals)},
+            "open_pipeline": {
+                "value": sum(d["value"] for d in open_deals),
+                "count": len(open_deals),
+            },
             "expected_revenue": expected(open_deals),
             "won_12_months": {"value": won_value, "count": len(won)},
             "months": by_month,

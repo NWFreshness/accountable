@@ -9,7 +9,10 @@ test('the app opens on the dashboard with sample data on every section', async (
     ['Contacts', 'Contacts'],
     ['Deals', 'Deals'],
   ]) {
-    await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: tab }).click()
+    await page
+      .getByRole('navigation', { name: 'Sections' })
+      .getByRole('link', { name: tab })
+      .click()
     await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible()
     await expect(page.locator('table.data tbody tr').first()).toBeVisible()
     expect(await page.locator('table.data tbody tr').count()).toBeGreaterThan(10)

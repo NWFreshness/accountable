@@ -25,15 +25,23 @@ def test_sample_data_has_every_case(tmp_path):
         assert len(won) >= 15 and len({d["close_date"].month for d in won}) >= 10
         assert sum(d["stage"] == "Lost" for d in all_deals) >= 5
         assert sum(rules.is_late(d["stage"], d["close_date"]) for d in all_deals) >= 4
-        assert conn.execute(select(func.count()).select_from(activities)).scalar() >= 80
-        follow_ups = conn.execute(
-            select(activities.c.follow_up_date).where(activities.c.follow_up_date.is_not(None), ~activities.c.done)
-        ).scalars().all()
+        assert conn.execute(select(func.count()).select_from(activities)).scalar_one() >= 80
+        follow_ups = (
+            conn.execute(
+                select(activities.c.follow_up_date).where(
+                    activities.c.follow_up_date.is_not(None), ~activities.c.done
+                )
+            )
+            .scalars()
+            .all()
+        )
         today = rules.today()
         assert sum(f < today for f in follow_ups) >= 3
         assert sum(0 <= (f - today).days <= 7 for f in follow_ups) >= 5
         # Every won deal's contact is a customer, as the stage rule would have made them.
-        customer_ids = {r.id for r in conn.execute(select(contacts.c.id).where(contacts.c.status == "customer"))}
+        customer_ids = {
+            r.id for r in conn.execute(select(contacts.c.id).where(contacts.c.status == "customer"))
+        }
         assert all(d["contact_id"] in customer_ids for d in won)
 
 
@@ -53,6 +61,8 @@ def test_seed_with_y_or_yes_replaces_all_data(db_file, monkeypatch, api):
     assert "Mine" not in names and len(names) >= 12
 
     api.org("Mine again")
-    monkeypatch.setattr("builtins.input", lambda _prompt: (_ for _ in ()).throw(AssertionError("asked")))
+    monkeypatch.setattr(
+        "builtins.input", lambda _prompt: (_ for _ in ()).throw(AssertionError("asked"))
+    )
     assert seed.main(["--yes"]) == 0
     assert "Mine again" not in [o["name"] for o in api.get("organizations")]

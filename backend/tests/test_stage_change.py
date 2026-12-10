@@ -1,5 +1,9 @@
 def stage_entries(api, deal_id):
-    return [a["description"] for a in api.get(f"deals/{deal_id}")["timeline"] if a["type"] == "stage_change"]
+    return [
+        a["description"]
+        for a in api.get(f"deals/{deal_id}")["timeline"]
+        if a["type"] == "stage_change"
+    ]
 
 
 def test_stage_change_adds_one_timeline_entry(api):
@@ -66,7 +70,11 @@ def test_move_and_edit_have_the_same_side_effects(api):
     a, b = api.get(f"deals/{by_edit['id']}"), api.get(f"deals/{by_move['id']}")
     for field in ("stage", "probability", "close_date"):
         assert a[field] == b[field]
-    assert stage_entries(api, by_edit["id"]) == stage_entries(api, by_move["id"]) == ["Moved from New to Won"]
+    assert (
+        stage_entries(api, by_edit["id"])
+        == stage_entries(api, by_move["id"])
+        == ["Moved from New to Won"]
+    )
     assert api.get(f"contacts/{c2['id']}")["status"] == "customer"
 
 

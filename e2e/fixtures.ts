@@ -20,7 +20,8 @@ export const test = base.extend<{ consoleProblems: string[] }>({
       reseed()
       const problems: string[] = []
       page.on('console', (m) => {
-        if (m.type() === 'error' || m.type() === 'warning') problems.push(`${m.type()}: ${m.text()}`)
+        if (m.type() === 'error' || m.type() === 'warning')
+          problems.push(`${m.type()}: ${m.text()}`)
       })
       page.on('pageerror', (e) => problems.push(`page error: ${e.message}`))
       await use(problems)
