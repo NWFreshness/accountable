@@ -31,7 +31,7 @@ The data lives in `data/accountable.db`. It is created with the sample data the 
 
 - Backend: 88 pytest tests covering every rule in the spec (R9–R15, R31, R33) and the reset command.
 - Frontend: Vitest tests for formats, badges, the light/dark mode store and toggle, the table, the delete wording, the activity form and the pipeline totals.
-- End to end: 44 Playwright tests, at least one per success criterion 1 to 6, and six for dark mode (`e2e/mode.spec.ts`). `e2e/screenshots.spec.ts` saves the dark-mode screenshots and runs only with `SCREENSHOTS=1`.
+- End to end: 45 Playwright tests, at least one per success criterion 1 to 6, and seven for dark mode (`e2e/mode.spec.ts`). `e2e/screenshots.spec.ts` saves the dark-mode screenshots and runs only with `SCREENSHOTS=1`.
 
 ## Choices made while building
 
@@ -45,6 +45,7 @@ The data lives in `data/accountable.db`. It is created with the sample data the 
 
 - Success criterion 8: someone uses every section and action in a real browser, the way a salesperson would, with the console open. The automated tests and screenshots checked by Claude are not a substitute.
 - Dark mode: a person walks every section, dialog and message in both modes in Chrome, by eye, with the console open (dark-mode plan, Phase 5). Claude checked screenshots of the main screens only, and the chart tooltip only in code.
+- Flaky test: the pipeline end-to-end test "a second drag made while the first move is saving is kept" (`e2e/pipeline.spec.ts`) failed once during the dark-mode build and passed on rerun. Its waits were already fixed once (third review pass). Find the race and fix it.
 - Not checked: Windows and macOS (only run on Linux), and screen widths below 1440 px.
 
 ## Review findings (2026-12-09)
@@ -99,6 +100,18 @@ Nits:
 3. Other pipeline end-to-end tests use the same `networkidle` wait before `reload()`, so a reload can race the move's save and make the tests flaky. [Fixed: each test waits until the API has the new order before reloading.]
 4. Giving a Won deal a new main contact does not make that contact a customer; R12 covers only the move to Won. [Fixed: a Won deal's new main contact becomes a customer; editing it without changing the contact leaves their status alone. Tests added.]
 5. The dashboard's funnel Won step counts every Won deal while the headline counts the last 12 months, and the funnel caption no longer says so. [Fixed: the caption says Won counts every deal ever won.]
+
+## Review findings, dark mode (2026-12-10)
+
+Found by reviewing the `dark-mode` branch against `main` with `docs/REVIEW.md`. None was Important. What was done about each is in brackets.
+
+Bugs:
+
+1. In dark mode the Open pipeline key's "Expected revenue" swatch (`--shade-key`, Sea Mist at 35%) does not match the part of the track it labels (`--shade`, Midnight at 30%), which is also barely visible on the Negotiation track. The spec's Tokens table sets both values. [Fixed: dark `--shade` is Sea Mist at 30%, so the shaded part reads lighter, like its swatch; spec updated. End-to-end test added.]
+
+Spec:
+
+2. The spec's Testing section does not mention the mode store and toggle Vitest tests, or the no-flash, keyboard, bad-value and record-page end-to-end tests. [Fixed: the Testing section lists them.]
 
 ## History
 

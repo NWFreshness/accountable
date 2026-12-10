@@ -78,3 +78,11 @@ test('a saved value it does not recognise opens in light mode', async ({ page })
   await expect(html(page)).not.toHaveAttribute('data-mode')
   await expect(toggle(page)).toHaveAccessibleName('Switch to dark mode')
 })
+
+test('in dark mode the expected-revenue shade matches its key swatch', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('accountable-mode', 'dark'))
+  await page.goto('/')
+  const shade = page.getByRole('img', { name: /^New: .*expected revenue/ }).locator('b')
+  // Sea Mist, the same color as the "Expected revenue" swatch in the key, not Midnight
+  await expect(shade).toHaveCSS('background-color', 'rgba(205, 216, 219, 0.3)')
+})

@@ -240,7 +240,7 @@ Where things are:
 | `--line` | Midnight at 8% | Sea Mist at 10% | table row dividers only |
 | `--field-line` | Midnight at 18% | Sea Mist at 22% | input outlines |
 | `--dash` / `--dash-hover` | Midnight at 14% / 30% | Sea Mist at 18% / 35% | dashed "Add deal" button |
-| `--shade` | Midnight at 30% | Midnight at 30% | expected-revenue part of a pipeline track |
+| `--shade` | Midnight at 30% | Sea Mist at 30% | expected-revenue part of a pipeline track |
 | `--shade-key` | Midnight at 45% | Sea Mist at 35% | expected-revenue swatch in the Open pipeline key |
 | `--axis` | Midnight at 60% | Sea Mist at 72%, 5.5:1 | chart axis labels |
 | `--active` / `--on-active` | `#073B4C` / `#FFFFFF` | `#155468` / `#FFFFFF`, 8.4:1 | active tab and segmented button |
@@ -280,7 +280,7 @@ Light `-text` variants measure at least 5:1 on white. Dark `-text` variants meas
 **Dashboard.** As `docs/mockups/d-combined-dashboard.html`. Two columns, the right one 400 px, 24 px gaps:
 
 1. Left, the main panel: Revenue won over the last 12 months as a large mono figure, beside Deals won and Expected revenue, and an Instrument Serif line naming the best month. Below, the revenue won line chart (Sea Green line with a soft fill fading to transparent, the one gradient on the page, each point labelled, the axis starting at $0 with round steps), and under it the deals won bar chart in Marigold sharing the same month axis, with the line's points over the bars.
-2. Right, "Open pipeline": one track per open stage, its value in the stage color with the expected revenue part shaded darker, and the open total.
+2. Right, "Open pipeline": one track per open stage, its value in the stage color with the expected revenue part shaded (darker in light mode, lighter in dark mode, matching its key swatch), and the open total.
 3. Right, "Sales funnel": vertical steps from New to Won in stage colors, each labelled with its value.
 4. Below, two panels side by side: "Follow-ups" (overdue first with how many days late in Raspberry, then upcoming; each row has a done checkbox and links to its contact or deal) and "Recent activity" (grey type icon, description, record link, relative time).
 
@@ -291,8 +291,8 @@ Charts use Recharts with the theme tokens, no chart borders, light gridlines in 
 ### Testing
 
 - **Backend (pytest)**: each rule in R8–R15, R31 and R33 against a temporary database: probability on stage change, hand-set probability kept, stage-change entry created, Won makes contact customer and never demotes, close date on closed deals, deletion cascades and set-nulls, move renumbers positions, funnel and monthly totals, trusted hosts, seed confirm prompt and `--yes`.
-- **Frontend (Vitest)**: money and date formatting, badges, late and overdue display, table search and sort, delete wording, the activity form, pipeline totals and put-back.
-- **End to end (Playwright with installed Chrome)**: starts both servers on their own ports and a test database seeded fresh before each test. Covers create, search, sort, edit and delete for each record type, surviving a reload; the contact status filter; dragging cards across and within columns, checking stage, probability, totals and persistence after reload; a refused move going back; adding a deal in a column; moving to Won and checking the contact; logging an activity with a follow-up and seeing it on the deal, the contact and the dashboard; marking it done; the dashboard figures against the API. Clicking the light/dark toggle switches the mode, changes the button's label, and the mode is still on after a reload. Each test fails on any console error or warning.
+- **Frontend (Vitest)**: money and date formatting, badges, late and overdue display, table search and sort, delete wording, the activity form, pipeline totals and put-back, the mode store (saved, unknown and unreadable values) and the light/dark toggle.
+- **End to end (Playwright with installed Chrome)**: starts both servers on their own ports and a test database seeded fresh before each test. Covers create, search, sort, edit and delete for each record type, surviving a reload; the contact status filter; dragging cards across and within columns, checking stage, probability, totals and persistence after reload; a refused move going back; adding a deal in a column; moving to Won and checking the contact; logging an activity with a follow-up and seeing it on the deal, the contact and the dashboard; marking it done; the dashboard figures against the API. Clicking the light/dark toggle switches the mode, changes the button's label, and the mode is still on after a reload; a saved dark mode is on before the app appears; the toggle works from the keyboard and is on record pages and the not-found page; an unknown saved value opens in light mode; the dark expected-revenue shade matches its key swatch. `e2e/screenshots.spec.ts` saves the dark-mode screenshots only with `SCREENSHOTS=1`. Each test fails on any console error or warning.
 - Passing tests is necessary but not enough: a person also walks every section and action in a real browser, checks each screen by eye, and watches the console.
 
 ## Out of scope
