@@ -20,8 +20,6 @@ type Props = {
 }
 
 export function DealForm({ deal: d, stage, onDone }: Props) {
-  const orgs = useQuery({ queryKey: ['organizations'], queryFn: () => api.get<Organization[]>('/organizations') })
-  const contacts = useQuery({ queryKey: ['contacts'], queryFn: () => api.get<Contact[]>('/contacts') })
   const [chosenStage, setChosenStage] = useState<Stage>(d?.stage ?? stage ?? 'New')
   const { save, saving, errors } = useSave<Deal>(
     (body) => (d ? api.patch(`/deals/${d.id}`, body) : api.post('/deals', body)),
@@ -49,11 +47,10 @@ export function DealForm({ deal: d, stage, onDone }: Props) {
     })
   }
 
-  const loaded = orgs.data && contacts.data ? 'loaded' : 'loading'
   return (
     <form className="form" onSubmit={submit} noValidate>
       <Field label="Name" name="name" required errors={errors}>
-        <input id="f-name" name="name" defaultValue={d?.name} autoFocus />
+        <input id="f-name" name="name" defaultValue={d?.name} data-autofocus />
       </Field>
       <div className="row">
         <Field label="Value (USD)" name="value" required errors={errors}>
@@ -83,29 +80,7 @@ export function DealForm({ deal: d, stage, onDone }: Props) {
           <input id="f-close_date" name="close_date" type="date" defaultValue={d?.close_date ?? ''} />
         </Field>
       </div>
-      <div className="row">
-        <Field label="Organization" name="organization_id" errors={errors}>
-          <select key={loaded} id="f-organization_id" name="organization_id" defaultValue={d?.organization_id ?? ''}>
-            <option value="">No organization</option>
-            {orgs.data?.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Main contact" name="contact_id" errors={errors}>
-          <select key={loaded} id="f-contact_id" name="contact_id" defaultValue={d?.contact_id ?? ''}>
-            <option value="">No main contact</option>
-            {contacts.data?.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-                {c.organization_name ? `, ${c.organization_name}` : ''}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </div>
+      <LinkFields deal={d} errors={errors} />
       {d && chosenStage !== d.stage && (
         <p className="muted" style={{ fontSize: 13 }}>
           Moving to {chosenStage} sets the probability to {STAGE_PROBABILITY[chosenStage]}%, unless you change it here.
@@ -114,5 +89,38 @@ export function DealForm({ deal: d, stage, onDone }: Props) {
       <FormError errors={errors} fields={['name', 'value', 'stage', 'probability', 'close_date', 'organization_id', 'contact_id']} />
       <FormActions saving={saving} onCancel={() => onDone()} label={d ? 'Save' : 'Add deal'} />
     </form>
+  )
+}
+
+/** The deal's organization and main contact, chosen from lists loaded here. */
+function LinkFields({ deal: d, errors }: { deal?: Deal; errors: Record<string, string> }) {
+  const orgs = useQuery({ queryKey: ['organizations'], queryFn: () => api.get<Organization[]>('/organizations') })
+  const contacts = useQuery({ queryKey: ['contacts'], queryFn: () => api.get<Contact[]>('/contacts') })
+  // key: remount once both lists arrive, so the saved choices show as selected
+  const loaded = orgs.data && contacts.data ? 'loaded' : 'loading'
+  return (
+  <div className="row">
+    <Field label="Organization" name="organization_id" errors={errors}>
+      <select key={loaded} id="f-organization_id" name="organization_id" defaultValue={d?.organization_id ?? ''}>
+        <option value="">No organization</option>
+        {orgs.data?.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.name}
+          </option>
+        ))}
+      </select>
+    </Field>
+    <Field label="Main contact" name="contact_id" errors={errors}>
+      <select key={loaded} id="f-contact_id" name="contact_id" defaultValue={d?.contact_id ?? ''}>
+        <option value="">No main contact</option>
+        {contacts.data?.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+            {c.organization_name ? `, ${c.organization_name}` : ''}
+          </option>
+        ))}
+      </select>
+    </Field>
+  </div>
   )
 }

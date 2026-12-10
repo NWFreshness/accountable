@@ -30,7 +30,7 @@ export function ContactForm({ contact: c, onDone }: Props) {
     <form className="form" onSubmit={submit} noValidate>
       <div className="row">
         <Field label="Name" name="name" required errors={errors}>
-          <input id="f-name" name="name" defaultValue={c?.name} autoFocus />
+          <input id="f-name" name="name" defaultValue={c?.name} data-autofocus />
         </Field>
         <Field label="Status" name="status" required errors={errors}>
           <select id="f-status" name="status" defaultValue={c?.status ?? 'lead'}>

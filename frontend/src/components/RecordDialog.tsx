@@ -17,7 +17,16 @@ export function RecordDialog({ open, onOpenChange, title, description, children 
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="overlay" />
-        <Dialog.Content className="dialog">
+        <Dialog.Content
+          className="dialog"
+          onOpenAutoFocus={(e) => {
+            // A form marks the field to start in with data-autofocus; otherwise Radix focuses the first one.
+            const field = (e.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-autofocus]')
+            if (!field) return
+            e.preventDefault()
+            field.focus()
+          }}
+        >
           <Dialog.Title>{title}</Dialog.Title>
           <Dialog.Description className={description ? 'lead' : 'sr-only'}>
             {description ?? `${title}. Fields marked Required must be filled in.`}

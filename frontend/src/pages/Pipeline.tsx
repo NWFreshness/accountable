@@ -16,7 +16,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from '@dnd-kit/utilities'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { api, OPEN_STAGES, STAGES, type Deal, type Stage } from '../api'
 import { LateTag, STAGE_COLOR } from '../components/Badges'
@@ -88,7 +88,9 @@ export function Pipeline() {
 
   // Left and right arrows jump to the next column; up and down move within one (dnd-kit's default).
   const layoutRef = useRef(layout)
-  layoutRef.current = layout
+  useLayoutEffect(() => {
+    layoutRef.current = layout
+  }, [layout])
   const coordinateGetter: KeyboardCoordinateGetter = (event, args) => {
     const step = event.code === 'ArrowRight' ? 1 : event.code === 'ArrowLeft' ? -1 : 0
     if (!step) return sortableKeyboardCoordinates(event, args)

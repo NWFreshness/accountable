@@ -24,7 +24,7 @@ export function OrganizationForm({ organization: o, onDone }: Props) {
   return (
     <form className="form" onSubmit={submit} noValidate>
       <Field label="Name" name="name" required errors={errors}>
-        <input id="f-name" name="name" defaultValue={o?.name} autoFocus />
+        <input id="f-name" name="name" defaultValue={o?.name} data-autofocus />
       </Field>
       <div className="row">
         <Field label="Industry" name="industry" errors={errors}>

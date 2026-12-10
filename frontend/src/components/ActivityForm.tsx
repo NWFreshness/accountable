@@ -45,7 +45,7 @@ export function ActivityForm({ link, activity, onDone }: Props) {
         </div>
       </fieldset>
       <Field label="What happened" name="description" required errors={errors}>
-        <textarea id="f-description" name="description" defaultValue={activity?.description} autoFocus />
+        <textarea id="f-description" name="description" defaultValue={activity?.description} data-autofocus />
       </Field>
       <div className="row">
         <Field label="When" name="happened_at" required errors={errors}>
