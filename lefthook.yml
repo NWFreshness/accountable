@@ -1,0 +1,19 @@
+# Git hooks. Tests are left out so a commit stays quick; CI and `npm run check` run them.
+pre-commit:
+  piped: true
+  jobs:
+    - name: format frontend
+      # .prettierignore decides which files Prettier formats.
+      run: npx prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+    - name: format backend
+      glob: "*.py"
+      run: uv run ruff format {staged_files}
+      stage_fixed: true
+    - name: lint
+      run: npm run lint
+    - name: types
+      run: npm run typecheck
+    - name: secrets
+      # Scans exactly what is about to be committed.
+      run: gitleaks git --pre-commit --staged --redact --no-banner
