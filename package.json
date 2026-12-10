@@ -14,7 +14,7 @@
     "test:e2e": "playwright test",
     "lint": "prettier --check . && eslint --max-warnings 0 . && uv run ruff format --check . && uv run ruff check .",
     "typecheck": "npm -w frontend run typecheck && uv run ty check",
-    "secrets": "gitleaks dir . --redact --no-banner && gitleaks git --redact --no-banner",
+    "secrets": "gitleaks dir . --redact --no-banner --verbose && gitleaks git --redact --no-banner --verbose",
     "format": "prettier --write . && uv run ruff format . && uv run ruff check --fix .",
     "check:quick": "npm run lint && npm run typecheck && npm run secrets && npm run test:api && npm run test:web",
     "check": "npm run check:quick && npm run test:e2e"

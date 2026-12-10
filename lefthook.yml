@@ -16,4 +16,4 @@ pre-commit:
       run: npm run typecheck
     - name: secrets
       # Scans exactly what is about to be committed.
-      run: gitleaks git --pre-commit --staged --redact --no-banner
+      run: gitleaks git --pre-commit --staged --redact --no-banner --verbose
