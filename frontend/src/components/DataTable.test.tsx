@@ -12,7 +12,11 @@ const data: Row[] = [
 const columns: Column<Row>[] = [
   { accessorKey: 'name', header: 'Name' },
   { accessorKey: 'city', header: 'City' },
-  { accessorKey: 'value', header: 'Value', meta: { right: true, text: (r) => '$' + r.value.toLocaleString('en-US') } },
+  {
+    accessorKey: 'value',
+    header: 'Value',
+    meta: { right: true, text: (r) => '$' + r.value.toLocaleString('en-US') },
+  },
 ]
 
 const names = () =>
@@ -49,7 +53,15 @@ describe('DataTable', () => {
 
   it('offers to add a record when there are none', async () => {
     const onAdd = vi.fn()
-    render(<DataTable data={[]} columns={columns} noun="companies" onAdd={onAdd} addLabel="Add company" />)
+    render(
+      <DataTable
+        data={[]}
+        columns={columns}
+        noun="companies"
+        onAdd={onAdd}
+        addLabel="Add company"
+      />,
+    )
     await userEvent.click(screen.getByRole('button', { name: 'Add company' }))
     expect(onAdd).toHaveBeenCalled()
   })
@@ -58,7 +70,16 @@ describe('DataTable', () => {
     const onOpen = vi.fn()
     const onEdit = vi.fn()
     const onDelete = vi.fn()
-    render(<DataTable data={data} columns={columns} noun="companies" onOpen={onOpen} onEdit={onEdit} onDelete={onDelete} />)
+    render(
+      <DataTable
+        data={data}
+        columns={columns}
+        noun="companies"
+        onOpen={onOpen}
+        onEdit={onEdit}
+        onDelete={onDelete}
+      />,
+    )
     await userEvent.click(screen.getByText('Crane'))
     await userEvent.click(screen.getByRole('button', { name: 'Edit Acme' }))
     await userEvent.click(screen.getByRole('button', { name: 'Delete Bolt' }))
@@ -69,7 +90,13 @@ describe('DataTable', () => {
   })
 
   it('searches the text a cell shows as well as its stored value', async () => {
-    render(<DataTable data={[...data, { id: 4, name: 'Delta', city: 'Hull', value: 48000 }]} columns={columns} noun="companies" />)
+    render(
+      <DataTable
+        data={[...data, { id: 4, name: 'Delta', city: 'Hull', value: 48000 }]}
+        columns={columns}
+        noun="companies"
+      />,
+    )
     const box = screen.getByPlaceholderText('Search companies')
     await userEvent.type(box, '$48,000')
     expect(names()).toEqual(['Delta'])

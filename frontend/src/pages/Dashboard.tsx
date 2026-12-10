@@ -1,6 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  LabelList,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import { api, type Activity, type Dashboard as Data } from '../api'
 import { STAGE_COLOR } from '../components/Badges'
 import { ACTIVITY_ICON, useToggleDone } from '../components/Timeline'
@@ -16,8 +27,10 @@ export function revenueTicks(max: number): number[] {
   return Array.from({ length: Math.ceil(max / step) + 1 }, (_, i) => i * step)
 }
 const tick = { fill: 'rgb(7 59 76 / 60%)', fontSize: 12, fontFamily: 'Instrument Sans' }
-const monthLabel = (ym: string) => parseDate(`${ym}-01`).toLocaleDateString('en-US', { month: 'short' })
-const monthName = (ym: string) => parseDate(`${ym}-01`).toLocaleDateString('en-US', { month: 'long' })
+const monthLabel = (ym: string) =>
+  parseDate(`${ym}-01`).toLocaleDateString('en-US', { month: 'short' })
+const monthName = (ym: string) =>
+  parseDate(`${ym}-01`).toLocaleDateString('en-US', { month: 'long' })
 
 export function Dashboard() {
   const { data } = useQuery({
@@ -53,26 +66,45 @@ function Hero({ data }: { data: Data }) {
     <section className="panel hero" aria-labelledby="revenue-title">
       <div className="headline">
         <div>
-          <h2 id="revenue-title" className="muted">Revenue won, last 12 months</h2>
-          <div className="big num" data-testid="revenue-won">{money(data.won_12_months.value)}</div>
+          <h2 id="revenue-title" className="muted">
+            Revenue won, last 12 months
+          </h2>
+          <div className="big num" data-testid="revenue-won">
+            {money(data.won_12_months.value)}
+          </div>
         </div>
         <div>
           <div className="muted">Deals won</div>
-          <div className="mid num" data-testid="deals-won">{data.won_12_months.count}</div>
+          <div className="mid num" data-testid="deals-won">
+            {data.won_12_months.count}
+          </div>
         </div>
         <div>
           <div className="muted">Expected revenue</div>
-          <div className="mid num" style={{ color: 'var(--green-text)' }} data-testid="expected-revenue">
+          <div
+            className="mid num"
+            style={{ color: 'var(--green-text)' }}
+            data-testid="expected-revenue"
+          >
             {money(data.expected_revenue)}
           </div>
         </div>
         <p className="accent">
-          {best.revenue > 0 ? `${monthName(best.month)} was the best month of the last twelve.` : 'No deals won in the last twelve months yet.'}
+          {best.revenue > 0
+            ? `${monthName(best.month)} was the best month of the last twelve.`
+            : 'No deals won in the last twelve months yet.'}
         </p>
       </div>
-      <div role="img" aria-label={`Line chart of revenue won by month. ${months.map((m) => `${m.label} ${money(m.revenue)}`).join(', ')}.`}>
+      <div
+        role="img"
+        aria-label={`Line chart of revenue won by month. ${months.map((m) => `${m.label} ${money(m.revenue)}`).join(', ')}.`}
+      >
         <ResponsiveContainer width="100%" height={350}>
-          <AreaChart data={months} margin={{ top: 28, right: 24, bottom: 8, left: 0 }} accessibilityLayer={false}>
+          <AreaChart
+            data={months}
+            margin={{ top: 28, right: 24, bottom: 8, left: 0 }}
+            accessibilityLayer={false}
+          >
             <defs>
               <linearGradient id="revenue-fill" x1="0" x2="0" y1="0" y2="1">
                 <stop offset="0" stopColor="#06D6A0" stopOpacity={0.22} />
@@ -82,9 +114,29 @@ function Hero({ data }: { data: Data }) {
             <CartesianGrid vertical={false} stroke="rgb(7 59 76 / 8%)" />
             {/* band scale puts each point over its month's bar below */}
             <XAxis dataKey="label" scale="band" hide />
-            <YAxis width={AXIS_WIDTH} ticks={yTicks} domain={[0, yTicks[yTicks.length - 1]]} interval={0} tickFormatter={shortMoney} tick={tick} axisLine={false} tickLine={false} />
-            <Tooltip formatter={(v) => [money(Number(v)), 'Revenue won']} labelStyle={{ fontWeight: 600 }} />
-            <Area type="linear" dataKey="revenue" stroke="#06D6A0" strokeWidth={3} fill="url(#revenue-fill)" dot={{ r: 3.5, fill: '#fff', stroke: '#037A5B', strokeWidth: 2 }} isAnimationActive={false}>
+            <YAxis
+              width={AXIS_WIDTH}
+              ticks={yTicks}
+              domain={[0, yTicks[yTicks.length - 1]]}
+              interval={0}
+              tickFormatter={shortMoney}
+              tick={tick}
+              axisLine={false}
+              tickLine={false}
+            />
+            <Tooltip
+              formatter={(v) => [money(Number(v)), 'Revenue won']}
+              labelStyle={{ fontWeight: 600 }}
+            />
+            <Area
+              type="linear"
+              dataKey="revenue"
+              stroke="#06D6A0"
+              strokeWidth={3}
+              fill="url(#revenue-fill)"
+              dot={{ r: 3.5, fill: '#fff', stroke: '#037A5B', strokeWidth: 2 }}
+              isAnimationActive={false}
+            >
               {/* A label goes under its point when the line has come down to it, so it never sits on the line. */}
               <LabelList
                 dataKey="revenue"
@@ -93,7 +145,14 @@ function Hero({ data }: { data: Data }) {
                   if (!(v > 0) || index == null) return null
                   const below = index > 0 && v < months[index - 1].revenue
                   return (
-                    <text x={Number(x)} y={Number(y) + (below ? 20 : -10)} textAnchor="middle" fill="#073B4C" fontSize={11} fontFamily="JetBrains Mono">
+                    <text
+                      x={Number(x)}
+                      y={Number(y) + (below ? 20 : -10)}
+                      textAnchor="middle"
+                      fill="#073B4C"
+                      fontSize={11}
+                      fontFamily="JetBrains Mono"
+                    >
                       {shortMoney(v)}
                     </text>
                   )
@@ -103,13 +162,42 @@ function Hero({ data }: { data: Data }) {
           </AreaChart>
         </ResponsiveContainer>
       </div>
-      <div role="img" aria-label={`Bar chart of deals won by month. ${months.map((m) => `${m.label} ${m.deals}`).join(', ')}.`}>
+      <div
+        role="img"
+        aria-label={`Bar chart of deals won by month. ${months.map((m) => `${m.label} ${m.deals}`).join(', ')}.`}
+      >
         <ResponsiveContainer width="100%" height={150}>
-          <BarChart data={months} margin={{ top: 8, right: 24, bottom: 0, left: 0 }} accessibilityLayer={false}>
+          <BarChart
+            data={months}
+            margin={{ top: 8, right: 24, bottom: 0, left: 0 }}
+            accessibilityLayer={false}
+          >
             <XAxis dataKey="label" tick={tick} axisLine={false} tickLine={false} />
-            <YAxis width={AXIS_WIDTH} tick={false} axisLine={false} tickLine={false} label={{ value: 'Deals', position: 'insideTopRight', ...tick }} />
-            <Bar dataKey="deals" fill="#FFC145" radius={[5, 5, 2, 2]} maxBarSize={28} isAnimationActive={false}>
-              <LabelList dataKey="deals" position="insideTop" formatter={(v) => (Number(v) > 0 ? String(v) : '')} style={{ fill: '#073B4C', fontSize: 11, fontWeight: 600, fontFamily: 'JetBrains Mono' }} />
+            <YAxis
+              width={AXIS_WIDTH}
+              tick={false}
+              axisLine={false}
+              tickLine={false}
+              label={{ value: 'Deals', position: 'insideTopRight', ...tick }}
+            />
+            <Bar
+              dataKey="deals"
+              fill="#FFC145"
+              radius={[5, 5, 2, 2]}
+              maxBarSize={28}
+              isAnimationActive={false}
+            >
+              <LabelList
+                dataKey="deals"
+                position="insideTop"
+                formatter={(v) => (Number(v) > 0 ? String(v) : '')}
+                style={{
+                  fill: '#073B4C',
+                  fontSize: 11,
+                  fontWeight: 600,
+                  fontFamily: 'JetBrains Mono',
+                }}
+              />
             </Bar>
           </BarChart>
         </ResponsiveContainer>
@@ -124,7 +212,9 @@ function OpenPipeline({ data }: { data: Data }) {
     <section className="panel" aria-labelledby="open-title">
       <div className="panel-head">
         <h2 id="open-title">Open pipeline</h2>
-        <b className="num" data-testid="open-pipeline">{money(data.open_pipeline.value)}</b>
+        <b className="num" data-testid="open-pipeline">
+          {money(data.open_pipeline.value)}
+        </b>
       </div>
       {data.stages.map((s) => (
         <div className="track-row" key={s.stage}>
@@ -134,15 +224,27 @@ function OpenPipeline({ data }: { data: Data }) {
             </span>
             <span className="num">{money(s.value)}</span>
           </div>
-          <div className="track" role="img" aria-label={`${s.stage}: ${money(s.value)}, expected revenue ${money(s.expected_revenue)}`}>
-            <i style={{ width: `${(s.value / max) * 100}%`, background: STAGE_COLOR[s.stage].fill }} />
+          <div
+            className="track"
+            role="img"
+            aria-label={`${s.stage}: ${money(s.value)}, expected revenue ${money(s.expected_revenue)}`}
+          >
+            <i
+              style={{ width: `${(s.value / max) * 100}%`, background: STAGE_COLOR[s.stage].fill }}
+            />
             <b style={{ width: `${(s.expected_revenue / max) * 100}%` }} />
           </div>
         </div>
       ))}
       <div className="key">
-        <span><i style={{ background: '#06D6A0' }} />Value</span>
-        <span><i style={{ background: 'rgb(7 59 76 / 45%)' }} />Expected revenue</span>
+        <span>
+          <i style={{ background: '#06D6A0' }} />
+          Value
+        </span>
+        <span>
+          <i style={{ background: 'rgb(7 59 76 / 45%)' }} />
+          Expected revenue
+        </span>
       </div>
     </section>
   )
@@ -153,12 +255,22 @@ function Funnel({ data }: { data: Data }) {
   return (
     <section className="panel" aria-labelledby="funnel-title">
       <h2 id="funnel-title">Sales funnel</h2>
-      <p className="muted" style={{ fontSize: 13 }}>Value that reached each stage. Won counts every deal ever won, not only the last 12 months.</p>
+      <p className="muted" style={{ fontSize: 13 }}>
+        Value that reached each stage. Won counts every deal ever won, not only the last 12 months.
+      </p>
       <div className="steps">
         {data.funnel.map((f) => (
           <div key={f.stage}>
             <span className="num v">{shortMoney(f.value)}</span>
-            <span className="bar" role="img" aria-label={`${f.stage}: ${money(f.value)}`} style={{ height: `${Math.max(2, (f.value / max) * 120)}px`, background: STAGE_COLOR[f.stage].fill }} />
+            <span
+              className="bar"
+              role="img"
+              aria-label={`${f.stage}: ${money(f.value)}`}
+              style={{
+                height: `${Math.max(2, (f.value / max) * 120)}px`,
+                background: STAGE_COLOR[f.stage].fill,
+              }}
+            />
             <small>{f.stage}</small>
           </div>
         ))}
@@ -168,7 +280,11 @@ function Funnel({ data }: { data: Data }) {
 }
 
 function recordLink(a: Activity) {
-  return a.deal_id ? <Link to={`/deals/${a.deal_id}`}>{a.deal_name}</Link> : <Link to={`/contacts/${a.contact_id}`}>{a.contact_name}</Link>
+  return a.deal_id ? (
+    <Link to={`/deals/${a.deal_id}`}>{a.deal_name}</Link>
+  ) : (
+    <Link to={`/contacts/${a.contact_id}`}>{a.contact_name}</Link>
+  )
 }
 
 function FollowUps({ items, today }: { items: Activity[]; today: string }) {
@@ -178,24 +294,39 @@ function FollowUps({ items, today }: { items: Activity[]; today: string }) {
     <section className="panel" aria-labelledby="follow-ups-title">
       <div className="panel-head">
         <h2 id="follow-ups-title">Follow-ups</h2>
-        <span className="muted" style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center' }}>
+        <span
+          className="muted"
+          style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center' }}
+        >
           {overdue > 0 && <span className="pill late">{overdue} overdue</span>}
           {items.length - overdue} due in the next 7 days
         </span>
       </div>
       {items.length === 0 ? (
-        <p className="empty">Nothing to follow up. Add a follow-up date when you log an activity.</p>
+        <p className="empty">
+          Nothing to follow up. Add a follow-up date when you log an activity.
+        </p>
       ) : (
         <table className="list">
           <tbody>
             {items.map((a) => (
               <tr key={a.id} className={a.overdue ? 'over' : undefined}>
                 <td style={{ width: 30 }}>
-                  <input type="checkbox" className="check" aria-label={`Mark done: ${a.description}`} checked={isChecked(a)} onChange={() => toggle(a)} />
+                  <input
+                    type="checkbox"
+                    className="check"
+                    aria-label={`Mark done: ${a.description}`}
+                    checked={isChecked(a)}
+                    onChange={() => toggle(a)}
+                  />
                 </td>
                 <td>{a.description}</td>
                 <td>{recordLink(a)}</td>
-                <td className="r">{a.overdue ? daysLate(a.follow_up_date!, today) : dueLabel(a.follow_up_date!, today)}</td>
+                <td className="r">
+                  {a.overdue
+                    ? daysLate(a.follow_up_date!, today)
+                    : dueLabel(a.follow_up_date!, today)}
+                </td>
               </tr>
             ))}
           </tbody>

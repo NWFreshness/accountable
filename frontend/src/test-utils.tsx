@@ -6,8 +6,17 @@ import { vi } from 'vitest'
 
 /** Render inside the app's providers, with a fresh query cache. */
 export function renderWithApp(ui: ReactNode) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
-  return { client, ...render(<QueryClientProvider client={client}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>) }
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
+  return {
+    client,
+    ...render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>{ui}</MemoryRouter>
+      </QueryClientProvider>,
+    ),
+  }
 }
 
 type Reply = { status?: number; body?: unknown }
@@ -21,7 +30,10 @@ export function mockFetch(replies: Record<string, Reply | ((body: unknown) => Re
     const body = init?.body ? JSON.parse(String(init.body)) : undefined
     calls.push({ method, path, body })
     const entry = replies[`${method} ${path}`]
-    const reply = typeof entry === 'function' ? entry(body) : (entry ?? { status: 404, body: { detail: 'Not found' } })
+    const reply =
+      typeof entry === 'function'
+        ? entry(body)
+        : (entry ?? { status: 404, body: { detail: 'Not found' } })
     const status = reply.status ?? 200
     return new Response(status === 204 ? null : JSON.stringify(reply.body ?? {}), { status })
   })

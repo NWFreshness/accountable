@@ -15,7 +15,9 @@ describe('ActivityForm', () => {
     const calls = mockFetch({})
     renderWithApp(<ActivityForm link={{ contact_id: 2 }} onDone={vi.fn()} />)
     await userEvent.click(screen.getByRole('button', { name: 'Log activity' }))
-    expect(await screen.findByText('Required', { selector: '#f-description-error' })).toBeInTheDocument()
+    expect(
+      await screen.findByText('Required', { selector: '#f-description-error' }),
+    ).toBeInTheDocument()
     expect(calls).toEqual([])
   })
 
@@ -44,7 +46,15 @@ describe('ActivityForm', () => {
     mockFetch({
       'POST /activities': {
         status: 422,
-        body: { detail: [{ loc: ['body', 'description'], msg: 'String should have at least 1 character', type: 'string_too_short' }] },
+        body: {
+          detail: [
+            {
+              loc: ['body', 'description'],
+              msg: 'String should have at least 1 character',
+              type: 'string_too_short',
+            },
+          ],
+        },
       },
     })
     const onDone = vi.fn()
@@ -52,7 +62,9 @@ describe('ActivityForm', () => {
     await userEvent.type(screen.getByLabelText(/What happened/), ' ')
     await userEvent.type(screen.getByLabelText(/What happened/), 'x')
     await userEvent.click(screen.getByRole('button', { name: 'Log activity' }))
-    expect(await screen.findByText('Required', { selector: '#f-description-error' })).toBeInTheDocument()
+    expect(
+      await screen.findByText('Required', { selector: '#f-description-error' }),
+    ).toBeInTheDocument()
     expect(screen.getByLabelText(/What happened/).closest('.field')).toHaveClass('invalid')
     expect(onDone).not.toHaveBeenCalled()
   })

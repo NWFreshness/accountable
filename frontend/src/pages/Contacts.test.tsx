@@ -8,7 +8,12 @@ import { Contacts } from './Contacts'
 
 afterEach(() => vi.unstubAllGlobals())
 
-const contact = (id: number, name: string, status: Contact['status'], more: Partial<Contact> = {}): Contact => ({
+const contact = (
+  id: number,
+  name: string,
+  status: Contact['status'],
+  more: Partial<Contact> = {},
+): Contact => ({
   id,
   name,
   status,
@@ -20,9 +25,17 @@ const contact = (id: number, name: string, status: Contact['status'], more: Part
   ...more,
 })
 
-const ada = contact(1, 'Ada Price', 'lead', { organization_id: 5, organization_name: 'Acme', job_title: 'CTO', email: 'ada@acme.com' })
+const ada = contact(1, 'Ada Price', 'lead', {
+  organization_id: 5,
+  organization_name: 'Acme',
+  job_title: 'CTO',
+  email: 'ada@acme.com',
+})
 const ben = contact(2, 'Ben Hall', 'customer')
-const orgs = [{ id: 5, name: 'Acme' }, { id: 6, name: 'Bolt' }]
+const orgs = [
+  { id: 5, name: 'Acme' },
+  { id: 6, name: 'Bolt' },
+]
 
 function renderPage() {
   return renderWithApp(
@@ -33,11 +46,16 @@ function renderPage() {
   )
 }
 
-const rowNames = () => screen.queryAllByRole('button', { name: /^(Ada Price|Ben Hall)$/ }).map((b) => b.textContent)
+const rowNames = () =>
+  screen.queryAllByRole('button', { name: /^(Ada Price|Ben Hall)$/ }).map((b) => b.textContent)
 
 // Waits for the list to load, so the header and empty-state buttons are both there.
 const addFromEmptyState = async () =>
-  userEvent.click(within((await screen.findByText('No contacts yet.')).parentElement!).getByRole('button', { name: 'Add contact' }))
+  userEvent.click(
+    within((await screen.findByText('No contacts yet.')).parentElement!).getByRole('button', {
+      name: 'Add contact',
+    }),
+  )
 
 describe('Contacts', () => {
   it('filters by status, with a count on each filter', async () => {
@@ -45,11 +63,17 @@ describe('Contacts', () => {
     renderPage()
     await screen.findByRole('button', { name: 'Ada Price' })
     const filters = screen.getByRole('group', { name: 'Filter by status' })
-    expect(within(filters).getByRole('button', { name: /^All\s*2$/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(filters).getByRole('button', { name: /^All\s*2$/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
 
     await userEvent.click(within(filters).getByRole('button', { name: /^Customer\s*1$/ }))
     expect(rowNames()).toEqual(['Ben Hall'])
-    expect(within(filters).getByRole('button', { name: /^Customer\s*1$/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(filters).getByRole('button', { name: /^Customer\s*1$/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
 
     await userEvent.click(within(filters).getByRole('button', { name: /^Qualified\s*0$/ }))
     expect(rowNames()).toEqual([])
@@ -60,7 +84,14 @@ describe('Contacts', () => {
 
   it('sorts by status in pipeline order, not alphabetically', async () => {
     // Alphabetically "customer" comes before "lead"; in the pipeline a lead comes first.
-    mockFetch({ 'GET /contacts': { body: [{ ...ada, status: 'customer' }, { ...ben, status: 'lead' }] } })
+    mockFetch({
+      'GET /contacts': {
+        body: [
+          { ...ada, status: 'customer' },
+          { ...ben, status: 'lead' },
+        ],
+      },
+    })
     renderPage()
     await screen.findByRole('button', { name: 'Ada Price' })
     await userEvent.click(screen.getByRole('button', { name: 'Status' }))
@@ -116,7 +147,11 @@ describe('Contacts', () => {
     await userEvent.selectOptions(within(dialog).getByLabelText('Organization'), 'No organization')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({ name: 'Ada Price', organization_id: null, email: 'ada@acme.com' })
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({
+      name: 'Ada Price',
+      organization_id: null,
+      email: 'ada@acme.com',
+    })
   })
 
   it('shows a server field error next to the field', async () => {
@@ -125,7 +160,15 @@ describe('Contacts', () => {
       'GET /organizations': { body: [] },
       'POST /contacts': {
         status: 422,
-        body: { detail: [{ loc: ['body', 'email'], msg: 'Value error, Enter a valid email', type: 'value_error' }] },
+        body: {
+          detail: [
+            {
+              loc: ['body', 'email'],
+              msg: 'Value error, Enter a valid email',
+              type: 'value_error',
+            },
+          ],
+        },
       },
     })
     renderPage()
@@ -134,7 +177,9 @@ describe('Contacts', () => {
     await userEvent.type(within(dialog).getByLabelText(/Name/), 'Cara Long')
     await userEvent.type(within(dialog).getByLabelText('Email'), 'nope')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add contact' }))
-    expect(await within(dialog).findByText('Enter a valid email', { selector: '#f-email-error' })).toBeInTheDocument()
+    expect(
+      await within(dialog).findByText('Enter a valid email', { selector: '#f-email-error' }),
+    ).toBeInTheDocument()
     expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument()
   })
 
@@ -144,7 +189,9 @@ describe('Contacts', () => {
     await addFromEmptyState()
     const dialog = await screen.findByRole('dialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add contact' }))
-    expect(await within(dialog).findByText('Required', { selector: '#f-name-error' })).toBeInTheDocument()
+    expect(
+      await within(dialog).findByText('Required', { selector: '#f-name-error' }),
+    ).toBeInTheDocument()
     expect(calls.some((c) => c.method === 'POST')).toBe(false)
   })
 

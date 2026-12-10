@@ -7,7 +7,8 @@ export type Layout = Record<Stage, number[]>
 
 export function layoutFrom(deals: Deal[]): Layout {
   const layout = Object.fromEntries(STAGES.map((s) => [s, [] as number[]])) as Layout
-  for (const d of [...deals].sort((a, b) => a.position - b.position || a.id - b.id)) layout[d.stage].push(d.id)
+  for (const d of [...deals].sort((a, b) => a.position - b.position || a.id - b.id))
+    layout[d.stage].push(d.id)
   return layout
 }
 
@@ -18,7 +19,9 @@ export function columnOf(layout: Layout, id: number | string): Stage | undefined
 
 /** The layout with one deal moved to an index in a column. */
 export function moveInLayout(layout: Layout, id: number, to: Stage, index: number): Layout {
-  const next = Object.fromEntries(STAGES.map((s) => [s, layout[s].filter((x) => x !== id)])) as Layout
+  const next = Object.fromEntries(
+    STAGES.map((s) => [s, layout[s].filter((x) => x !== id)]),
+  ) as Layout
   const column = next[to]
   column.splice(Math.max(0, Math.min(index, column.length)), 0, id)
   return next
@@ -43,7 +46,11 @@ export function columnTotals(layout: Layout, byId: Map<number, Deal>, stage: Sta
 /** Totals of the deals still open: every column but Won and Lost. */
 export function openTotals(layout: Layout, byId: Map<number, Deal>): Totals {
   return OPEN_STAGES.map((s) => columnTotals(layout, byId, s)).reduce(
-    (a, b) => ({ count: a.count + b.count, value: a.value + b.value, expected: a.expected + b.expected }),
+    (a, b) => ({
+      count: a.count + b.count,
+      value: a.value + b.value,
+      expected: a.expected + b.expected,
+    }),
     { count: 0, value: 0, expected: 0 },
   )
 }

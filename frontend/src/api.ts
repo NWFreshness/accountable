@@ -88,7 +88,9 @@ export class ApiError extends Error {
   }
 }
 
-type Detail = string | { loc?: (string | number)[]; msg: string; type?: string; ctx?: Record<string, unknown> }[]
+type Detail =
+  | string
+  | { loc?: (string | number)[]; msg: string; type?: string; ctx?: Record<string, unknown> }[]
 
 /** Plain wording for the validation errors a form can cause. */
 function message(d: { msg: string; type?: string; ctx?: Record<string, unknown> }): string {

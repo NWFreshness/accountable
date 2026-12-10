@@ -31,14 +31,23 @@ export function OrganizationForm({ organization: o, onDone }: Props) {
           <input id="f-industry" name="industry" defaultValue={o?.industry ?? ''} />
         </Field>
         <Field label="Website" name="website" errors={errors}>
-          <input id="f-website" name="website" defaultValue={o?.website ?? ''} placeholder="example.com" />
+          <input
+            id="f-website"
+            name="website"
+            defaultValue={o?.website ?? ''}
+            placeholder="example.com"
+          />
         </Field>
       </div>
       <Field label="Notes" name="notes" errors={errors}>
         <textarea id="f-notes" name="notes" defaultValue={o?.notes ?? ''} />
       </Field>
       <FormError errors={errors} fields={['name', 'industry', 'website', 'notes']} />
-      <FormActions saving={saving} onCancel={() => onDone()} label={o ? 'Save' : 'Add organization'} />
+      <FormActions
+        saving={saving}
+        onCancel={() => onDone()}
+        label={o ? 'Save' : 'Add organization'}
+      />
     </form>
   )
 }

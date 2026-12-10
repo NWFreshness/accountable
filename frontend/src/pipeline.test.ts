@@ -2,10 +2,26 @@ import { describe, expect, it } from 'vitest'
 import type { Deal, Stage } from './api'
 import { columnTotals, layoutFrom, moveInLayout, openTotals, putBack } from './pipeline'
 
-const deal = (id: number, stage: Stage, value: number, probability: number, position: number): Deal => ({
-  id, stage, value, probability, position, name: `Deal ${id}`, close_date: null,
-  organization_id: null, contact_id: null, organization_name: null, contact_name: null,
-  expected_revenue: (value * probability) / 100, late: false,
+const deal = (
+  id: number,
+  stage: Stage,
+  value: number,
+  probability: number,
+  position: number,
+): Deal => ({
+  id,
+  stage,
+  value,
+  probability,
+  position,
+  name: `Deal ${id}`,
+  close_date: null,
+  organization_id: null,
+  contact_id: null,
+  organization_name: null,
+  contact_name: null,
+  expected_revenue: (value * probability) / 100,
+  late: false,
 })
 
 const deals = [
@@ -24,7 +40,11 @@ describe('pipeline layout and totals', () => {
   })
 
   it('board totals count open deals only', () => {
-    expect(openTotals(layoutFrom(deals), byId)).toEqual({ count: 3, value: 7000, expected: 100 + 200 + 2600 })
+    expect(openTotals(layoutFrom(deals), byId)).toEqual({
+      count: 3,
+      value: 7000,
+      expected: 100 + 200 + 2600,
+    })
   })
 
   it('moves a card within a column', () => {
@@ -35,7 +55,11 @@ describe('pipeline layout and totals', () => {
     const moved = moveInLayout(layoutFrom(deals), 2, 'Negotiation', 0)
     expect(columnTotals(moved, byId, 'New')).toEqual({ count: 1, value: 1000, expected: 100 })
     // In its new column the deal takes the stage's usual probability.
-    expect(columnTotals(moved, byId, 'Negotiation')).toEqual({ count: 1, value: 2000, expected: 1500 })
+    expect(columnTotals(moved, byId, 'Negotiation')).toEqual({
+      count: 1,
+      value: 2000,
+      expected: 1500,
+    })
     expect(openTotals(moved, byId).expected).toBe(100 + 1500 + 2600)
   })
 

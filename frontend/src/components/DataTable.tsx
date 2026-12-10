@@ -98,7 +98,13 @@ export function DataTable<T extends { id: number; name: string }>({
                     <th
                       key={header.id}
                       className={right ? 'right' : undefined}
-                      aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}
+                      aria-sort={
+                        sorted === 'asc'
+                          ? 'ascending'
+                          : sorted === 'desc'
+                            ? 'descending'
+                            : undefined
+                      }
                     >
                       <button type="button" onClick={header.column.getToggleSortingHandler()}>
                         <table.FlexRender header={header} />
@@ -120,7 +126,12 @@ export function DataTable<T extends { id: number; name: string }>({
             {rows.map((row) => (
               <tr key={row.id} onClick={() => onOpen?.(row.original)}>
                 {row.getAllCells().map((cell, i) => (
-                  <td key={cell.id} className={(cell.column.columnDef as Column<T>).meta?.right ? 'right' : undefined}>
+                  <td
+                    key={cell.id}
+                    className={
+                      (cell.column.columnDef as Column<T>).meta?.right ? 'right' : undefined
+                    }
+                  >
                     {i === 0 && onOpen ? (
                       // The first cell is a button too, so the record opens from the keyboard.
                       <button
@@ -142,12 +153,22 @@ export function DataTable<T extends { id: number; name: string }>({
                   <td className="actions" onClick={(e) => e.stopPropagation()}>
                     <span className="row-actions">
                       {onEdit && (
-                        <button type="button" className="icon-btn" aria-label={`Edit ${row.original.name}`} onClick={() => onEdit(row.original)}>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          aria-label={`Edit ${row.original.name}`}
+                          onClick={() => onEdit(row.original)}
+                        >
                           <Pencil size={16} />
                         </button>
                       )}
                       {onDelete && (
-                        <button type="button" className="icon-btn danger" aria-label={`Delete ${row.original.name}`} onClick={() => onDelete(row.original)}>
+                        <button
+                          type="button"
+                          className="icon-btn danger"
+                          aria-label={`Delete ${row.original.name}`}
+                          onClick={() => onDelete(row.original)}
+                        >
                           <Trash2 size={16} />
                         </button>
                       )}
@@ -162,7 +183,9 @@ export function DataTable<T extends { id: number; name: string }>({
           <div className="empty">
             {globalFilter ? (
               <>
-                <span>No {noun} match “{globalFilter}”.</span>
+                <span>
+                  No {noun} match “{globalFilter}”.
+                </span>
                 <button type="button" className="btn" onClick={() => setGlobalFilter('')}>
                   Clear search
                 </button>

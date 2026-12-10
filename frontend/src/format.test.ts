@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { daysBetween, daysLate, dueLabel, formatDate, money, relativeTime, shortMoney } from './format'
+import {
+  daysBetween,
+  daysLate,
+  dueLabel,
+  formatDate,
+  money,
+  relativeTime,
+  shortMoney,
+} from './format'
 
 describe('money', () => {
   it('shows whole dollars with the $ sign and commas', () => {

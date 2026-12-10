@@ -13,7 +13,9 @@ describe('App', () => {
     mockFetch({ 'GET /organizations': { body: [] } })
     window.history.pushState({}, '', '/organizations')
     render(<App />)
-    expect(await screen.findByRole('heading', { name: 'Organizations', level: 1 })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Organizations', level: 1 }),
+    ).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Sections' })).toBeInTheDocument()
   })
 

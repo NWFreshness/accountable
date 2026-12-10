@@ -66,7 +66,9 @@ function Facts({ items }: { items: [string, ReactNode, boolean?][] }) {
       {items.map(([label, value, big]) => (
         <div key={label}>
           <dt>{label}</dt>
-          <dd className={big ? 'big' : undefined}>{value || <span className="muted">Not set</span>}</dd>
+          <dd className={big ? 'big' : undefined}>
+            {value || <span className="muted">Not set</span>}
+          </dd>
         </div>
       ))}
     </dl>
@@ -104,19 +106,46 @@ export function OrganizationPage() {
           <Facts
             items={[
               ['Industry', o.industry],
-              ['Website', o.website && <a href={o.website.startsWith('http') ? o.website : `https://${o.website}`} target="_blank" rel="noreferrer">{o.website}</a>],
+              [
+                'Website',
+                o.website && (
+                  <a
+                    href={o.website.startsWith('http') ? o.website : `https://${o.website}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {o.website}
+                  </a>
+                ),
+              ],
               ['Notes', o.notes],
             ]}
           />
         </section>
         <div className="side">
           <section aria-labelledby="org-contacts">
-            <h2 id="org-contacts" style={{ fontSize: 17, marginBottom: 8 }}>Contacts</h2>
-            <DataTable data={o.contacts} columns={contactColumns.slice(0, 2).concat(contactColumns.slice(3))} noun="contacts" search={false} onOpen={(c) => navigate(`/contacts/${c.id}`)} />
+            <h2 id="org-contacts" style={{ fontSize: 17, marginBottom: 8 }}>
+              Contacts
+            </h2>
+            <DataTable
+              data={o.contacts}
+              columns={contactColumns.slice(0, 2).concat(contactColumns.slice(3))}
+              noun="contacts"
+              search={false}
+              onOpen={(c) => navigate(`/contacts/${c.id}`)}
+            />
           </section>
           <section aria-labelledby="org-deals">
-            <h2 id="org-deals" style={{ fontSize: 17, marginBottom: 8 }}>Deals</h2>
-            <DataTable data={o.deals} columns={dealColumns.filter((c) => c.id !== 'organization')} noun="deals" search={false} onOpen={(d) => navigate(`/deals/${d.id}`)} />
+            <h2 id="org-deals" style={{ fontSize: 17, marginBottom: 8 }}>
+              Deals
+            </h2>
+            <DataTable
+              data={o.deals}
+              columns={dealColumns.filter((c) => c.id !== 'organization')}
+              noun="deals"
+              search={false}
+              onOpen={(d) => navigate(`/deals/${d.id}`)}
+            />
           </section>
         </div>
       </div>
@@ -141,7 +170,12 @@ export function ContactPage() {
           <section className="panel">
             <Facts
               items={[
-                ['Organization', c.organization_id && <Link to={`/organizations/${c.organization_id}`}>{c.organization_name}</Link>],
+                [
+                  'Organization',
+                  c.organization_id && (
+                    <Link to={`/organizations/${c.organization_id}`}>{c.organization_name}</Link>
+                  ),
+                ],
                 ['Job title', c.job_title],
                 ['Email', c.email && <a href={`mailto:${c.email}`}>{c.email}</a>],
                 ['Phone', c.phone && <span className="num">{c.phone}</span>],
@@ -149,7 +183,9 @@ export function ContactPage() {
             />
           </section>
           <section className="panel" aria-labelledby="contact-deals">
-            <h2 id="contact-deals" style={{ marginBottom: 8 }}>Deals as main contact</h2>
+            <h2 id="contact-deals" style={{ marginBottom: 8 }}>
+              Deals as main contact
+            </h2>
             {c.deals.length === 0 && <p className="muted">None yet.</p>}
             <div className="link-list">
               {c.deals.map((d) => (
@@ -194,9 +230,24 @@ export function DealPage() {
               ['Value', <span className="num">{money(d.value)}</span>, true],
               ['Probability of close', <span className="num">{d.probability}%</span>],
               ['Expected revenue', <span className="num">{money(d.expected_revenue)}</span>],
-              ['Close date', d.close_date && <span className={d.late ? 'late-date' : undefined}>{formatDate(d.close_date)}</span>],
-              ['Organization', d.organization_id && <Link to={`/organizations/${d.organization_id}`}>{d.organization_name}</Link>],
-              ['Main contact', d.contact_id && <Link to={`/contacts/${d.contact_id}`}>{d.contact_name}</Link>],
+              [
+                'Close date',
+                d.close_date && (
+                  <span className={d.late ? 'late-date' : undefined}>
+                    {formatDate(d.close_date)}
+                  </span>
+                ),
+              ],
+              [
+                'Organization',
+                d.organization_id && (
+                  <Link to={`/organizations/${d.organization_id}`}>{d.organization_name}</Link>
+                ),
+              ],
+              [
+                'Main contact',
+                d.contact_id && <Link to={`/contacts/${d.contact_id}`}>{d.contact_name}</Link>,
+              ],
             ]}
           />
         </section>

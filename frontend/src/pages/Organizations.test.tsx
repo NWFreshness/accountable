@@ -30,7 +30,11 @@ function renderPage() {
 
 // Waits for the list to load, so the header and empty-state buttons are both there.
 const addFromEmptyState = async () =>
-  userEvent.click(within((await screen.findByText('No organizations yet.')).parentElement!).getByRole('button', { name: 'Add organization' }))
+  userEvent.click(
+    within((await screen.findByText('No organizations yet.')).parentElement!).getByRole('button', {
+      name: 'Add organization',
+    }),
+  )
 
 describe('Organizations', () => {
   it('lists organizations with their counts and open value', async () => {
@@ -83,7 +87,10 @@ describe('Organizations', () => {
     await userEvent.type(industry, 'Wholesale')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({ name: 'Acme', industry: 'Wholesale' })
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({
+      name: 'Acme',
+      industry: 'Wholesale',
+    })
   })
 
   it('asks for a name before sending anything', async () => {
@@ -92,7 +99,9 @@ describe('Organizations', () => {
     await addFromEmptyState()
     const dialog = await screen.findByRole('dialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add organization' }))
-    expect(await within(dialog).findByText('Required', { selector: '#f-name-error' })).toBeInTheDocument()
+    expect(
+      await within(dialog).findByText('Required', { selector: '#f-name-error' }),
+    ).toBeInTheDocument()
     expect(calls.some((c) => c.method === 'POST')).toBe(false)
   })
 
@@ -114,7 +123,9 @@ describe('Organizations', () => {
     renderPage()
     await screen.findByRole('button', { name: 'Acme' })
     await userEvent.click(screen.getByRole('button', { name: 'Add organization' }))
-    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }),
+    )
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(calls.every((c) => c.method === 'GET')).toBe(true)
   })
@@ -127,7 +138,11 @@ describe('Organizations', () => {
     renderPage()
     await userEvent.click(await screen.findByRole('button', { name: 'Delete Acme' }))
     const confirm = await screen.findByRole('alertdialog', { name: 'Delete Acme?' })
-    expect(await within(confirm).findByText('Its 2 contacts and 1 deal will be kept, with no organization.')).toBeInTheDocument()
+    expect(
+      await within(confirm).findByText(
+        'Its 2 contacts and 1 deal will be kept, with no organization.',
+      ),
+    ).toBeInTheDocument()
     await userEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })

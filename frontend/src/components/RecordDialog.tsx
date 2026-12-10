@@ -21,7 +21,9 @@ export function RecordDialog({ open, onOpenChange, title, description, children 
           className="dialog"
           onOpenAutoFocus={(e) => {
             // A form marks the field to start in with data-autofocus; otherwise Radix focuses the first one.
-            const field = (e.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-autofocus]')
+            const field = (e.currentTarget as HTMLElement).querySelector<HTMLElement>(
+              '[data-autofocus]',
+            )
             if (!field) return
             e.preventDefault()
             field.focus()
@@ -84,17 +86,28 @@ export function useSave<T>(
       await queryClient.invalidateQueries()
       onSaved(saved)
     },
-    onError: (e) => setErrors(e instanceof ApiError ? { '': e.message, ...e.fields } : { '': String(e) }),
+    onError: (e) =>
+      setErrors(e instanceof ApiError ? { '': e.message, ...e.fields } : { '': String(e) }),
   })
   function submit(body: Record<string, unknown>) {
-    const missing = required.filter((f) => body[f] === null || body[f] === undefined || String(body[f]).trim() === '')
+    const missing = required.filter(
+      (f) => body[f] === null || body[f] === undefined || String(body[f]).trim() === '',
+    )
     if (missing.length) return setErrors(Object.fromEntries(missing.map((f) => [f, 'Required'])))
     mutation.mutate(body)
   }
   return { save: submit, saving: mutation.isPending, errors }
 }
 
-export function FormActions({ saving, onCancel, label = 'Save' }: { saving: boolean; onCancel: () => void; label?: string }) {
+export function FormActions({
+  saving,
+  onCancel,
+  label = 'Save',
+}: {
+  saving: boolean
+  onCancel: () => void
+  label?: string
+}) {
   return (
     <div className="dialog-actions">
       <button type="button" className="btn plain" onClick={onCancel}>
@@ -108,9 +121,19 @@ export function FormActions({ saving, onCancel, label = 'Save' }: { saving: bool
 }
 
 /** The form-level error: one not tied to a field shown on the form. */
-export function FormError({ errors, fields }: { errors: Record<string, string>; fields: string[] }) {
+export function FormError({
+  errors,
+  fields,
+}: {
+  errors: Record<string, string>
+  fields: string[]
+}) {
   const shown = Object.keys(errors).some((k) => k && fields.includes(k))
-  return !shown && errors[''] ? <p className="form-error" role="alert">{errors['']}</p> : null
+  return !shown && errors[''] ? (
+    <p className="form-error" role="alert">
+      {errors['']}
+    </p>
+  ) : null
 }
 
 /** Form text as the API wants it: trimmed, and null when empty. */

@@ -59,12 +59,17 @@ describe('DealPage', () => {
   it('shows the deal, its figures, its links and its timeline', async () => {
     mockFetch({ 'GET /deals/4': { body: detail } })
     renderAt('/deals/4')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Acme renewal' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Acme renewal' }),
+    ).toBeInTheDocument()
     expect(screen.getByText('$48,000')).toBeInTheDocument()
     expect(screen.getByText('60%')).toBeInTheDocument()
     expect(screen.getByText('$28,800')).toBeInTheDocument()
     expect(screen.getByText('Mar 15, 2026')).toHaveClass('late-date')
-    expect(screen.getByRole('link', { name: 'Acme Ltd' })).toHaveAttribute('href', '/organizations/2')
+    expect(screen.getByRole('link', { name: 'Acme Ltd' })).toHaveAttribute(
+      'href',
+      '/organizations/2',
+    )
     expect(screen.getByRole('link', { name: 'Ada Price' })).toHaveAttribute('href', '/contacts/7')
     expect(screen.getByText('Sent the proposal')).toBeInTheDocument()
   })
@@ -72,7 +77,14 @@ describe('DealPage', () => {
   it('says "Not set" for empty facts', async () => {
     mockFetch({
       'GET /deals/4': {
-        body: { ...detail, close_date: null, organization_id: null, contact_id: null, late: false, timeline: [] },
+        body: {
+          ...detail,
+          close_date: null,
+          organization_id: null,
+          contact_id: null,
+          late: false,
+          timeline: [],
+        },
       },
     })
     renderAt('/deals/4')
@@ -83,12 +95,18 @@ describe('DealPage', () => {
   it('says the deal does not exist when the server has none', async () => {
     mockFetch({})
     renderAt('/deals/4')
-    expect(await screen.findByText('This deal does not exist. It may have been deleted.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('This deal does not exist. It may have been deleted.'),
+    ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back to deals' })).toHaveAttribute('href', '/deals')
   })
 
   it('opens the edit form filled with the deal, and closes it on cancel', async () => {
-    mockFetch({ 'GET /deals/4': { body: detail }, 'GET /organizations': { body: [] }, 'GET /contacts': { body: [] } })
+    mockFetch({
+      'GET /deals/4': { body: detail },
+      'GET /organizations': { body: [] },
+      'GET /contacts': { body: [] },
+    })
     renderAt('/deals/4')
     await userEvent.click(await screen.findByRole('button', { name: 'Edit deal' }))
     const dialog = screen.getByRole('dialog', { name: 'Edit deal' })
@@ -130,18 +148,29 @@ describe('ContactPage', () => {
     mockFetch({ 'GET /contacts/7': { body: contact } })
     renderAt('/contacts/7')
     expect(await screen.findByRole('heading', { level: 1, name: 'Ada Price' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Acme Ltd' })).toHaveAttribute('href', '/organizations/2')
-    expect(screen.getByRole('link', { name: 'ada@acme.test' })).toHaveAttribute('href', 'mailto:ada@acme.test')
+    expect(screen.getByRole('link', { name: 'Acme Ltd' })).toHaveAttribute(
+      'href',
+      '/organizations/2',
+    )
+    expect(screen.getByRole('link', { name: 'ada@acme.test' })).toHaveAttribute(
+      'href',
+      'mailto:ada@acme.test',
+    )
     expect(screen.getByText('555 0100')).toBeInTheDocument()
     const deals = screen.getByRole('region', { name: 'Deals as main contact' })
-    expect(within(deals).getByRole('link', { name: 'Acme renewal' })).toHaveAttribute('href', '/deals/4')
+    expect(within(deals).getByRole('link', { name: 'Acme renewal' })).toHaveAttribute(
+      'href',
+      '/deals/4',
+    )
     expect(within(deals).getByText('$48,000')).toBeInTheDocument()
     expect(screen.getByText('Sent the proposal')).toBeInTheDocument()
   })
 
   it('says when the contact is main contact on no deals', async () => {
     mockFetch({
-      'GET /contacts/7': { body: { ...contact, email: null, phone: null, organization_id: null, deals: [] } },
+      'GET /contacts/7': {
+        body: { ...contact, email: null, phone: null, organization_id: null, deals: [] },
+      },
     })
     renderAt('/contacts/7')
     expect(await screen.findByText('None yet.')).toBeInTheDocument()
@@ -151,7 +180,9 @@ describe('ContactPage', () => {
   it('says the contact does not exist when the server has none', async () => {
     mockFetch({})
     renderAt('/contacts/7')
-    expect(await screen.findByText('This contact does not exist. It may have been deleted.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('This contact does not exist. It may have been deleted.'),
+    ).toBeInTheDocument()
   })
 })
 
@@ -182,18 +213,27 @@ describe('OrganizationPage', () => {
     renderAt('/organizations/2')
     expect(await screen.findByRole('heading', { level: 1, name: 'Acme Ltd' })).toBeInTheDocument()
     expect(screen.getByText('Manufacturing')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'acme.test' })).toHaveAttribute('href', 'https://acme.test')
+    expect(screen.getByRole('link', { name: 'acme.test' })).toHaveAttribute(
+      'href',
+      'https://acme.test',
+    )
     expect(screen.getByText('Not set')).toBeInTheDocument()
   })
 
   it('keeps a website that already has its scheme', async () => {
     mockFetch({ 'GET /organizations/2': { body: { ...org, website: 'http://acme.test' } } })
     renderAt('/organizations/2')
-    expect(await screen.findByRole('link', { name: 'http://acme.test' })).toHaveAttribute('href', 'http://acme.test')
+    expect(await screen.findByRole('link', { name: 'http://acme.test' })).toHaveAttribute(
+      'href',
+      'http://acme.test',
+    )
   })
 
   it('opens a contact or a deal from its tables', async () => {
-    mockFetch({ 'GET /organizations/2': { body: org }, 'GET /contacts/7': { body: { ...org.contacts[0], deals: [], timeline: [] } } })
+    mockFetch({
+      'GET /organizations/2': { body: org },
+      'GET /contacts/7': { body: { ...org.contacts[0], deals: [], timeline: [] } },
+    })
     renderAt('/organizations/2')
     const contacts = await screen.findByRole('region', { name: 'Contacts' })
     await userEvent.click(within(contacts).getByText('Ada Price'))
@@ -201,16 +241,23 @@ describe('OrganizationPage', () => {
   })
 
   it('opens a deal from its table', async () => {
-    mockFetch({ 'GET /organizations/2': { body: org }, 'GET /deals/4': { body: { ...deal, timeline: [] } } })
+    mockFetch({
+      'GET /organizations/2': { body: org },
+      'GET /deals/4': { body: { ...deal, timeline: [] } },
+    })
     renderAt('/organizations/2')
     const deals = await screen.findByRole('region', { name: 'Deals' })
     await userEvent.click(within(deals).getByText('Acme renewal'))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Acme renewal' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Acme renewal' }),
+    ).toBeInTheDocument()
   })
 
   it('says the organization does not exist when the server has none', async () => {
     mockFetch({})
     renderAt('/organizations/2')
-    expect(await screen.findByText('This organization does not exist. It may have been deleted.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('This organization does not exist. It may have been deleted.'),
+    ).toBeInTheDocument()
   })
 })

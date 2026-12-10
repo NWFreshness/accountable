@@ -26,9 +26,15 @@ describe('ConfirmDelete', () => {
       'DELETE /contacts/7': { status: 204 },
     })
     const onClose = vi.fn()
-    renderWithApp(<ConfirmDelete kind="contact" record={{ id: 7, name: 'Ada Price' }} onClose={onClose} />)
+    renderWithApp(
+      <ConfirmDelete kind="contact" record={{ id: 7, name: 'Ada Price' }} onClose={onClose} />,
+    )
     expect(screen.getByRole('alertdialog', { name: 'Delete Ada Price?' })).toBeInTheDocument()
-    expect(await screen.findByText('Their 5 activities will be deleted. 2 deals will be kept, with no main contact.')).toBeInTheDocument()
+    expect(
+      await screen.findByText(
+        'Their 5 activities will be deleted. 2 deals will be kept, with no main contact.',
+      ),
+    ).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Delete contact' }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(calls.map((c) => `${c.method} ${c.path}`)).toContain('DELETE /contacts/7')
@@ -37,7 +43,9 @@ describe('ConfirmDelete', () => {
   it('deletes nothing when cancelled', async () => {
     const calls = mockFetch({ 'GET /deals/3/delete-impact': { body: { activities: 0 } } })
     const onClose = vi.fn()
-    renderWithApp(<ConfirmDelete kind="deal" record={{ id: 3, name: 'Big deal' }} onClose={onClose} />)
+    renderWithApp(
+      <ConfirmDelete kind="deal" record={{ id: 3, name: 'Big deal' }} onClose={onClose} />,
+    )
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onClose).toHaveBeenCalled()
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
@@ -52,7 +60,13 @@ describe('ConfirmDelete', () => {
     // Closing the first dialog opens one for another deal, as picking the next row would.
     function Harness() {
       const [record, setRecord] = useState({ id: 3, name: 'Big deal' })
-      return <ConfirmDelete kind="deal" record={record} onClose={() => setRecord({ id: 4, name: 'Other deal' })} />
+      return (
+        <ConfirmDelete
+          kind="deal"
+          record={record}
+          onClose={() => setRecord({ id: 4, name: 'Other deal' })}
+        />
+      )
     }
     renderWithApp(<Harness />)
     await screen.findByText('Its 0 activities will be deleted.')

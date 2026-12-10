@@ -42,7 +42,11 @@ const lists = { 'GET /organizations': { body: orgs }, 'GET /contacts': { body: c
 
 // Waits for the list to load, so the header and empty-state buttons are both there.
 const addFromEmptyState = async () =>
-  userEvent.click(within((await screen.findByText('No deals yet.')).parentElement!).getByRole('button', { name: 'Add deal' }))
+  userEvent.click(
+    within((await screen.findByText('No deals yet.')).parentElement!).getByRole('button', {
+      name: 'Add deal',
+    }),
+  )
 
 describe('Deals', () => {
   it('lists deals with value, probability and a late close date', async () => {
@@ -55,7 +59,11 @@ describe('Deals', () => {
   })
 
   it('finds a deal by its shown value and late tag', async () => {
-    mockFetch({ 'GET /deals': { body: [deal, { ...deal, id: 4, name: 'Small deal', value: 900, late: false }] } })
+    mockFetch({
+      'GET /deals': {
+        body: [deal, { ...deal, id: 4, name: 'Small deal', value: 900, late: false }],
+      },
+    })
     renderPage()
     await screen.findByRole('button', { name: 'Big deal' })
     await userEvent.type(screen.getByPlaceholderText('Search deals'), '$48,000')
@@ -68,12 +76,19 @@ describe('Deals', () => {
 
   it('sorts by stage in pipeline order, not alphabetically', async () => {
     mockFetch({
-      'GET /deals': { body: [{ ...deal, id: 4, name: 'Alpha deal', stage: 'Lost' }, { ...deal, name: 'Zulu deal', stage: 'Proposal' }] },
+      'GET /deals': {
+        body: [
+          { ...deal, id: 4, name: 'Alpha deal', stage: 'Lost' },
+          { ...deal, name: 'Zulu deal', stage: 'Proposal' },
+        ],
+      },
     })
     renderPage()
     await screen.findByRole('button', { name: 'Alpha deal' })
     await userEvent.click(screen.getByRole('button', { name: 'Stage' }))
-    const names = screen.getAllByRole('button', { name: /^(Alpha|Zulu) deal$/ }).map((b) => b.textContent)
+    const names = screen
+      .getAllByRole('button', { name: /^(Alpha|Zulu) deal$/ })
+      .map((b) => b.textContent)
     expect(names).toEqual(['Zulu deal', 'Alpha deal'])
   })
 
@@ -85,7 +100,11 @@ describe('Deals', () => {
   })
 
   it('adds a deal, leaving probability to the stage when empty', async () => {
-    const calls = mockFetch({ 'GET /deals': { body: [] }, ...lists, 'POST /deals': { status: 201, body: deal } })
+    const calls = mockFetch({
+      'GET /deals': { body: [] },
+      ...lists,
+      'POST /deals': { status: 201, body: deal },
+    })
     renderPage()
     await addFromEmptyState()
     const dialog = await screen.findByRole('dialog', { name: 'Add deal' })
@@ -111,7 +130,11 @@ describe('Deals', () => {
   })
 
   it('edits a deal, warning that a new stage resets the probability', async () => {
-    const calls = mockFetch({ 'GET /deals': { body: [deal] }, ...lists, 'PATCH /deals/3': { body: deal } })
+    const calls = mockFetch({
+      'GET /deals': { body: [deal] },
+      ...lists,
+      'PATCH /deals/3': { body: deal },
+    })
     renderPage()
     await userEvent.click(await screen.findByRole('button', { name: 'Edit Big deal' }))
     const dialog = await screen.findByRole('dialog', { name: 'Edit deal' })
@@ -122,7 +145,11 @@ describe('Deals', () => {
     expect(within(dialog).queryByText(/sets the probability/)).not.toBeInTheDocument()
 
     await userEvent.selectOptions(within(dialog).getByLabelText(/Stage/), 'Negotiation')
-    expect(within(dialog).getByText('Moving to Negotiation sets the probability to 75%, unless you change it here.')).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(
+        'Moving to Negotiation sets the probability to 75%, unless you change it here.',
+      ),
+    ).toBeInTheDocument()
     const probability = within(dialog).getByLabelText(/Probability/)
     await userEvent.clear(probability)
     await userEvent.type(probability, '60')
@@ -145,7 +172,9 @@ describe('Deals', () => {
     await addFromEmptyState()
     const dialog = await screen.findByRole('dialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add deal' }))
-    expect(await within(dialog).findByText('Required', { selector: '#f-name-error' })).toBeInTheDocument()
+    expect(
+      await within(dialog).findByText('Required', { selector: '#f-name-error' }),
+    ).toBeInTheDocument()
     expect(within(dialog).getByText('Required', { selector: '#f-value-error' })).toBeInTheDocument()
     expect(calls.some((c) => c.method === 'POST')).toBe(false)
   })
@@ -156,7 +185,16 @@ describe('Deals', () => {
       ...lists,
       'POST /deals': {
         status: 422,
-        body: { detail: [{ loc: ['body', 'probability'], msg: 'too big', type: 'less_than_equal', ctx: { le: 100 } }] },
+        body: {
+          detail: [
+            {
+              loc: ['body', 'probability'],
+              msg: 'too big',
+              type: 'less_than_equal',
+              ctx: { le: 100 },
+            },
+          ],
+        },
       },
     })
     renderPage()
@@ -166,7 +204,9 @@ describe('Deals', () => {
     await userEvent.type(within(dialog).getByLabelText(/Value/), '10')
     await userEvent.type(within(dialog).getByLabelText(/Probability/), '150')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add deal' }))
-    expect(await within(dialog).findByText('Must be 100 or less', { selector: '#f-probability-error' })).toBeInTheDocument()
+    expect(
+      await within(dialog).findByText('Must be 100 or less', { selector: '#f-probability-error' }),
+    ).toBeInTheDocument()
   })
 
   it('deletes a deal after asking', async () => {

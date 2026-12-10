@@ -17,7 +17,12 @@ export default defineConfig({
     setupFiles: ['./src/test-setup.ts'],
     coverage: {
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/**/*.test.{ts,tsx}', 'src/test-setup.ts', 'src/test-utils.tsx', 'src/main.tsx'],
+      exclude: [
+        'src/**/*.test.{ts,tsx}',
+        'src/test-setup.ts',
+        'src/test-utils.tsx',
+        'src/main.tsx',
+      ],
       thresholds: { lines: 80 },
     },
   },

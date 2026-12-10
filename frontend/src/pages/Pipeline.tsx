@@ -12,7 +12,12 @@ import {
   type DragStartEvent,
   type KeyboardCoordinateGetter,
 } from '@dnd-kit/core'
-import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
@@ -23,7 +28,16 @@ import { LateTag, STAGE_COLOR } from '../components/Badges'
 import { RecordDialog } from '../components/RecordDialog'
 import { DealForm } from '../forms/DealForm'
 import { formatDate, money } from '../format'
-import { columnOf, columnTotals, layoutFrom, moveInLayout, openTotals, probabilityIn, putBack, type Layout } from '../pipeline'
+import {
+  columnOf,
+  columnTotals,
+  layoutFrom,
+  moveInLayout,
+  openTotals,
+  probabilityIn,
+  putBack,
+  type Layout,
+} from '../pipeline'
 
 /** Column header colors from mockup B: the stage fill, with text dark enough to read on it. */
 const HEADER: Record<Stage, { background: string; color: string }> = {
@@ -37,7 +51,10 @@ const HEADER: Record<Stage, { background: string; color: string }> = {
 
 export function Pipeline() {
   const queryClient = useQueryClient()
-  const { data: deals } = useQuery({ queryKey: ['deals'], queryFn: () => api.get<Deal[]>('/deals') })
+  const { data: deals } = useQuery({
+    queryKey: ['deals'],
+    queryFn: () => api.get<Deal[]>('/deals'),
+  })
   // While a card is dragged or its move is saving, the board shows this layout instead of the server's.
   const [override, setOverride] = useState<Layout | null>(null)
   const [dragging, setDragging] = useState<number | null>(null)
@@ -120,7 +137,14 @@ export function Pipeline() {
     const to = columnOf(override, over.id)
     if (!from || !to || from === to) return
     const overIndex = override[to].indexOf(Number(over.id))
-    setOverride(moveInLayout(override, Number(active.id), to, overIndex < 0 ? override[to].length : overIndex))
+    setOverride(
+      moveInLayout(
+        override,
+        Number(active.id),
+        to,
+        overIndex < 0 ? override[to].length : overIndex,
+      ),
+    )
   }
 
   function onDragEnd({ active, over }: DragEndEvent) {
@@ -146,44 +170,85 @@ export function Pipeline() {
       <div className="page-head" style={{ alignItems: 'flex-end' }}>
         <div>
           <h1>Pipeline</h1>
-          <p className="muted">Drag a card to change its stage or its place. Figures update as you drop.</p>
+          <p className="muted">
+            Drag a card to change its stage or its place. Figures update as you drop.
+          </p>
         </div>
       </div>
       <section className="summary" aria-label="Open pipeline totals">
         <div>
           <div className="muted">Open pipeline</div>
-          <div className="big num" data-testid="board-value">{money(open.value)}</div>
+          <div className="big num" data-testid="board-value">
+            {money(open.value)}
+          </div>
         </div>
         <div>
           <div className="muted">Expected revenue</div>
-          <div className="big num" style={{ color: 'var(--green-text)' }} data-testid="board-expected">
+          <div
+            className="big num"
+            style={{ color: 'var(--green-text)' }}
+            data-testid="board-expected"
+          >
             {money(open.expected)}
           </div>
         </div>
         <div style={{ flex: 1 }}>
-          <div className="muted" style={{ marginBottom: 8 }}>Share of open value by stage</div>
+          <div className="muted" style={{ marginBottom: 8 }}>
+            Share of open value by stage
+          </div>
           <div className="share" aria-hidden>
             {OPEN_STAGES.map((s) => {
               const v = columnTotals(layout, byId, s).value
-              return v > 0 ? <i key={s} style={{ flex: v, background: STAGE_COLOR[s].fill }} /> : null
+              return v > 0 ? (
+                <i key={s} style={{ flex: v, background: STAGE_COLOR[s].fill }} />
+              ) : null
             })}
           </div>
         </div>
       </section>
 
-      <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={() => { setDragging(null); cancelDrag() }}>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCorners}
+        onDragStart={onDragStart}
+        onDragOver={onDragOver}
+        onDragEnd={onDragEnd}
+        onDragCancel={() => {
+          setDragging(null)
+          cancelDrag()
+        }}
+      >
         <div className="board">
           {STAGES.map((stage) => (
-            <Column key={stage} stage={stage} ids={layout[stage]} byId={byId} totals={columnTotals(layout, byId, stage)} onAdd={() => setAdding(stage)} />
+            <Column
+              key={stage}
+              stage={stage}
+              ids={layout[stage]}
+              byId={byId}
+              totals={columnTotals(layout, byId, stage)}
+              onAdd={() => setAdding(stage)}
+            />
           ))}
         </div>
-        <DragOverlay>{active ? <Card deal={active} stage={columnOf(layout, active.id) ?? active.stage} lifted /> : null}</DragOverlay>
+        <DragOverlay>
+          {active ? (
+            <Card deal={active} stage={columnOf(layout, active.id) ?? active.stage} lifted />
+          ) : null}
+        </DragOverlay>
       </DndContext>
 
-      <RecordDialog open={adding !== null} onOpenChange={() => setAdding(null)} title={`Add deal to ${adding}`}>
+      <RecordDialog
+        open={adding !== null}
+        onOpenChange={() => setAdding(null)}
+        title={`Add deal to ${adding}`}
+      >
         {adding && <DealForm stage={adding} onDone={() => setAdding(null)} />}
       </RecordDialog>
-      {error && <div className="toast" role="alert">{error}</div>}
+      {error && (
+        <div className="toast" role="alert">
+          {error}
+        </div>
+      )}
     </main>
   )
 }
@@ -203,11 +268,18 @@ function Column({ stage, ids, byId, totals, onAdd }: ColumnProps) {
       <header style={HEADER[stage]}>
         <div className="t">
           <h2>{stage}</h2>
-          <span className="num" data-testid="column-count">{totals.count} {totals.count === 1 ? 'deal' : 'deals'}</span>
+          <span className="num" data-testid="column-count">
+            {totals.count} {totals.count === 1 ? 'deal' : 'deals'}
+          </span>
         </div>
-        <div className="v num" data-testid="column-value">{money(totals.value)}</div>
+        <div className="v num" data-testid="column-value">
+          {money(totals.value)}
+        </div>
         <div className="e">
-          Expected <span className="num" data-testid="column-expected">{money(totals.expected)}</span>
+          Expected{' '}
+          <span className="num" data-testid="column-expected">
+            {money(totals.expected)}
+          </span>
         </div>
       </header>
       <SortableContext id={stage} items={ids} strategy={verticalListSortingStrategy}>
@@ -226,7 +298,9 @@ function Column({ stage, ids, byId, totals, onAdd }: ColumnProps) {
 }
 
 function SortableCard({ deal, stage }: { deal: Deal; stage: Stage }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: deal.id })
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: deal.id,
+  })
   return (
     <div
       ref={setNodeRef}
@@ -246,20 +320,30 @@ function Card({ deal, stage, lifted }: { deal: Deal; stage: Stage; lifted?: bool
   const late = deal.late && (stage === deal.stage || !['Won', 'Lost'].includes(stage))
   const meter = stage === 'Won' ? STAGE_COLOR.New.fill : STAGE_COLOR[stage].fill
   return (
-    <article className={`card${late ? ' is-late' : ''}${lifted ? ' lifted' : ''}`} data-testid="deal-card" data-deal={deal.name}>
+    <article
+      className={`card${late ? ' is-late' : ''}${lifted ? ' lifted' : ''}`}
+      data-testid="deal-card"
+      data-deal={deal.name}
+    >
       <Link to={`/deals/${deal.id}`} className="n" draggable={false}>
         {deal.name}
       </Link>
       <span className="o">{deal.organization_name ?? 'No organization'}</span>
       <div className="vrow">
         <b className="num">{money(deal.value)}</b>
-        <span className="num" data-testid="card-probability">{probability}%</span>
+        <span className="num" data-testid="card-probability">
+          {probability}%
+        </span>
       </div>
       <div className="meter" aria-hidden>
         <i style={{ width: `${probability}%`, background: meter }} />
       </div>
       <div className="d">
-        <span>{!deal.close_date ? 'No close date' : `${late ? 'Was due' : 'Closes'} ${formatDate(deal.close_date, !deal.close_date.startsWith(String(new Date().getFullYear())))}`}</span>
+        <span>
+          {!deal.close_date
+            ? 'No close date'
+            : `${late ? 'Was due' : 'Closes'} ${formatDate(deal.close_date, !deal.close_date.startsWith(String(new Date().getFullYear())))}`}
+        </span>
         <LateTag late={late} />
       </div>
     </article>

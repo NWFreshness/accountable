@@ -24,14 +24,22 @@ export const contactColumns: Column<Contact>[] = [
   { accessorFn: (c) => c.organization_name ?? '', id: 'organization', header: 'Organization' },
   { accessorFn: (c) => c.job_title ?? '', id: 'job_title', header: 'Job title' },
   { accessorFn: (c) => c.email ?? '', id: 'email', header: 'Email' },
-  { accessorFn: (c) => c.phone ?? '', id: 'phone', header: 'Phone', cell: (i) => <span className="num">{i.getValue<string>()}</span> },
+  {
+    accessorFn: (c) => c.phone ?? '',
+    id: 'phone',
+    header: 'Phone',
+    cell: (i) => <span className="num">{i.getValue<string>()}</span>,
+  },
 ]
 
 export function Contacts() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const status = params.get('status') as Status | null
-  const { data } = useQuery({ queryKey: ['contacts'], queryFn: () => api.get<Contact[]>('/contacts') })
+  const { data } = useQuery({
+    queryKey: ['contacts'],
+    queryFn: () => api.get<Contact[]>('/contacts'),
+  })
   const [editing, setEditing] = useState<Contact | 'new' | null>(null)
   const [deleting, setDeleting] = useState<Contact | null>(null)
   const shown = data?.filter((c) => !status || c.status === status)
@@ -75,8 +83,17 @@ export function Contacts() {
           addLabel="Add contact"
         />
       )}
-      <RecordDialog open={editing !== null} onOpenChange={() => setEditing(null)} title={editing === 'new' ? 'Add contact' : 'Edit contact'}>
-        {editing && <ContactForm contact={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />}
+      <RecordDialog
+        open={editing !== null}
+        onOpenChange={() => setEditing(null)}
+        title={editing === 'new' ? 'Add contact' : 'Edit contact'}
+      >
+        {editing && (
+          <ContactForm
+            contact={editing === 'new' ? undefined : editing}
+            onDone={() => setEditing(null)}
+          />
+        )}
       </RecordDialog>
       <ConfirmDelete kind="contact" record={deleting} onClose={() => setDeleting(null)} />
     </main>

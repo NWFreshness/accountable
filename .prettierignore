@@ -2,7 +2,10 @@
 *
 !frontend/
 !frontend/**/
-!frontend/**/*.{ts,tsx,css}
+# Ignore files have no {a,b} braces, so one line per extension.
+!frontend/**/*.ts
+!frontend/**/*.tsx
+!frontend/**/*.css
 !e2e/
 !e2e/**/*.ts
 !playwright.config.ts

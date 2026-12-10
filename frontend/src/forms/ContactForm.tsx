@@ -6,7 +6,10 @@ import { STATUS_LABEL } from '../format'
 type Props = { contact?: Contact; onDone: (saved?: Contact) => void }
 
 export function ContactForm({ contact: c, onDone }: Props) {
-  const orgs = useQuery({ queryKey: ['organizations'], queryFn: () => api.get<Organization[]>('/organizations') })
+  const orgs = useQuery({
+    queryKey: ['organizations'],
+    queryFn: () => api.get<Organization[]>('/organizations'),
+  })
   const { save, saving, errors } = useSave<Contact>(
     (body) => (c ? api.patch(`/contacts/${c.id}`, body) : api.post('/contacts', body)),
     onDone,
@@ -71,7 +74,10 @@ export function ContactForm({ contact: c, onDone }: Props) {
           <input id="f-phone" name="phone" type="tel" defaultValue={c?.phone ?? ''} />
         </Field>
       </div>
-      <FormError errors={errors} fields={['name', 'status', 'job_title', 'organization_id', 'email', 'phone']} />
+      <FormError
+        errors={errors}
+        fields={['name', 'status', 'job_title', 'organization_id', 'email', 'phone']}
+      />
       <FormActions saving={saving} onCancel={() => onDone()} label={c ? 'Save' : 'Add contact'} />
     </form>
   )

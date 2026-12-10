@@ -18,14 +18,32 @@ const columns: Column<Organization>[] = [
     header: 'Website',
     cell: (i) => i.getValue<string>() && <span className="muted">{i.getValue<string>()}</span>,
   },
-  { accessorKey: 'contact_count', header: 'Contacts', meta: { right: true }, cell: (i) => <span className="num">{i.getValue<number>()}</span> },
-  { accessorKey: 'open_deal_count', header: 'Open deals', meta: { right: true }, cell: (i) => <span className="num">{i.getValue<number>()}</span> },
-  { accessorKey: 'open_value', header: 'Open value', meta: { right: true, text: (o) => money(o.open_value ?? 0) }, cell: (i) => <span className="num">{money(i.getValue<number>())}</span> },
+  {
+    accessorKey: 'contact_count',
+    header: 'Contacts',
+    meta: { right: true },
+    cell: (i) => <span className="num">{i.getValue<number>()}</span>,
+  },
+  {
+    accessorKey: 'open_deal_count',
+    header: 'Open deals',
+    meta: { right: true },
+    cell: (i) => <span className="num">{i.getValue<number>()}</span>,
+  },
+  {
+    accessorKey: 'open_value',
+    header: 'Open value',
+    meta: { right: true, text: (o) => money(o.open_value ?? 0) },
+    cell: (i) => <span className="num">{money(i.getValue<number>())}</span>,
+  },
 ]
 
 export function Organizations() {
   const navigate = useNavigate()
-  const { data } = useQuery({ queryKey: ['organizations'], queryFn: () => api.get<Organization[]>('/organizations') })
+  const { data } = useQuery({
+    queryKey: ['organizations'],
+    queryFn: () => api.get<Organization[]>('/organizations'),
+  })
   const [editing, setEditing] = useState<Organization | 'new' | null>(null)
   const [deleting, setDeleting] = useState<Organization | null>(null)
 
@@ -55,7 +73,12 @@ export function Organizations() {
         onOpenChange={() => setEditing(null)}
         title={editing === 'new' ? 'Add organization' : 'Edit organization'}
       >
-        {editing && <OrganizationForm organization={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />}
+        {editing && (
+          <OrganizationForm
+            organization={editing === 'new' ? undefined : editing}
+            onDone={() => setEditing(null)}
+          />
+        )}
       </RecordDialog>
       <ConfirmDelete kind="organization" record={deleting} onClose={() => setDeleting(null)} />
     </main>

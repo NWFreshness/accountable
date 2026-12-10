@@ -48,7 +48,11 @@ export function Timeline({ entries, link, showDeal }: Props) {
           <Plus size={16} aria-hidden /> Log activity
         </button>
       </div>
-      {entries.length === 0 && <p className="empty">Nothing logged yet. Log a note, call or email to start the timeline.</p>}
+      {entries.length === 0 && (
+        <p className="empty">
+          Nothing logged yet. Log a note, call or email to start the timeline.
+        </p>
+      )}
       <ol className="timeline" style={{ listStyle: 'none', padding: 0 }}>
         {entries.map((a) => {
           const Icon = ACTIVITY_ICON[a.type]
@@ -64,7 +68,12 @@ export function Timeline({ entries, link, showDeal }: Props) {
                   {showDeal && a.deal_id && <Link to={`/deals/${a.deal_id}`}>{a.deal_name}</Link>}
                   {a.follow_up_date && (
                     <label className={`follow${a.overdue ? ' overdue' : ''}`}>
-                      <input type="checkbox" className="check" checked={isChecked(a)} onChange={() => toggle(a)} />
+                      <input
+                        type="checkbox"
+                        className="check"
+                        checked={isChecked(a)}
+                        onChange={() => toggle(a)}
+                      />
                       Follow up {formatDate(a.follow_up_date)}
                       {a.done ? ' (done)' : ''}
                       <OverdueTag overdue={a.overdue} />
@@ -74,10 +83,20 @@ export function Timeline({ entries, link, showDeal }: Props) {
               </div>
               {a.type !== 'stage_change' && (
                 <span>
-                  <button type="button" className="icon-btn" aria-label={`Edit activity: ${a.description}`} onClick={() => setEditing(a)}>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label={`Edit activity: ${a.description}`}
+                    onClick={() => setEditing(a)}
+                  >
                     <Pencil size={15} />
                   </button>
-                  <button type="button" className="icon-btn danger" aria-label={`Delete activity: ${a.description}`} onClick={() => setDeleting(a)}>
+                  <button
+                    type="button"
+                    className="icon-btn danger"
+                    aria-label={`Delete activity: ${a.description}`}
+                    onClick={() => setDeleting(a)}
+                  >
                     <Trash2 size={15} />
                   </button>
                 </span>
@@ -89,7 +108,11 @@ export function Timeline({ entries, link, showDeal }: Props) {
       <RecordDialog open={logging} onOpenChange={setLogging} title="Log activity">
         <ActivityForm link={link} onDone={() => setLogging(false)} />
       </RecordDialog>
-      <RecordDialog open={editing !== null} onOpenChange={() => setEditing(null)} title="Edit activity">
+      <RecordDialog
+        open={editing !== null}
+        onOpenChange={() => setEditing(null)}
+        title="Edit activity"
+      >
         {editing && <ActivityForm activity={editing} onDone={() => setEditing(null)} />}
       </RecordDialog>
       <ConfirmDelete

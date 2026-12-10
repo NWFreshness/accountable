@@ -72,9 +72,17 @@ export function ConfirmDelete({ kind, record, onClose, onDeleted }: Props) {
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="overlay" />
         <AlertDialog.Content className="dialog">
-          <AlertDialog.Title>Delete {kind === 'activity' ? 'this activity' : record?.name}?</AlertDialog.Title>
-          <AlertDialog.Description className="lead">{impactText(kind, impact.data)}</AlertDialog.Description>
-          {remove.isError && <p className="form-error" role="alert">{String(remove.error.message)}</p>}
+          <AlertDialog.Title>
+            Delete {kind === 'activity' ? 'this activity' : record?.name}?
+          </AlertDialog.Title>
+          <AlertDialog.Description className="lead">
+            {impactText(kind, impact.data)}
+          </AlertDialog.Description>
+          {remove.isError && (
+            <p className="form-error" role="alert">
+              {String(remove.error.message)}
+            </p>
+          )}
           <div className="dialog-actions">
             <AlertDialog.Cancel className="btn plain">Cancel</AlertDialog.Cancel>
             <button

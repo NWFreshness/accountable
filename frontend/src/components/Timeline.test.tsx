@@ -33,14 +33,20 @@ describe('Timeline', () => {
     mockFetch({})
     renderWithApp(
       <Timeline
-        entries={[activity(1, { deal_id: 3, deal_name: 'Big deal' }), activity(2, { type: 'stage_change', description: 'Moved to Won' })]}
+        entries={[
+          activity(1, { deal_id: 3, deal_name: 'Big deal' }),
+          activity(2, { type: 'stage_change', description: 'Moved to Won' }),
+        ]}
         link={{ contact_id: 2 }}
         showDeal
       />,
     )
     const [first, second] = screen.getAllByTestId('timeline-entry')
     expect(within(first).getByText('Entry 1')).toBeInTheDocument()
-    expect(within(first).getByRole('link', { name: 'Big deal' })).toHaveAttribute('href', '/deals/3')
+    expect(within(first).getByRole('link', { name: 'Big deal' })).toHaveAttribute(
+      'href',
+      '/deals/3',
+    )
     // A stage change is a record of the pipeline, so it cannot be edited or deleted.
     expect(within(second).queryByRole('button')).not.toBeInTheDocument()
   })
@@ -48,17 +54,25 @@ describe('Timeline', () => {
   it('ticks off a follow-up, showing it done while it saves', async () => {
     // The save is held open, so the box can be seen while it is pending.
     let finish: () => void = () => {}
-    const fetchMock = vi.fn(() => new Promise<Response>((resolve) => (finish = () => resolve(new Response('{}')))))
+    const fetchMock = vi.fn(
+      () => new Promise<Response>((resolve) => (finish = () => resolve(new Response('{}')))),
+    )
     vi.stubGlobal('fetch', fetchMock)
     renderWithApp(
-      <Timeline entries={[activity(1, { follow_up_date: '2026-12-05', overdue: true })]} link={{ contact_id: 2 }} />,
+      <Timeline
+        entries={[activity(1, { follow_up_date: '2026-12-05', overdue: true })]}
+        link={{ contact_id: 2 }}
+      />,
     )
     const box = screen.getByRole('checkbox', { name: /Follow up Dec 5, 2026/ })
     expect(box).not.toBeChecked()
     expect(screen.getByText(/Follow up Dec 5, 2026/).closest('label')).toHaveClass('overdue')
     await userEvent.click(box)
     expect(box).toBeChecked()
-    expect(fetchMock).toHaveBeenCalledWith('/api/activities/1', expect.objectContaining({ method: 'PATCH', body: '{"done":true}' }))
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/activities/1',
+      expect.objectContaining({ method: 'PATCH', body: '{"done":true}' }),
+    )
     finish()
     // The entries prop still says not done, so once saved the box shows the record again.
     await waitFor(() => expect(box).not.toBeChecked())
@@ -66,7 +80,12 @@ describe('Timeline', () => {
 
   it('shows a done follow-up as done', () => {
     mockFetch({})
-    renderWithApp(<Timeline entries={[activity(1, { follow_up_date: '2026-12-05', done: true })]} link={{ contact_id: 2 }} />)
+    renderWithApp(
+      <Timeline
+        entries={[activity(1, { follow_up_date: '2026-12-05', done: true })]}
+        link={{ contact_id: 2 }}
+      />,
+    )
     expect(screen.getByRole('checkbox', { name: /\(done\)/ })).toBeChecked()
   })
 
@@ -78,7 +97,10 @@ describe('Timeline', () => {
     await userEvent.type(within(dialog).getByLabelText(/What happened/), 'Sent the proposal')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Log activity' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ description: 'Sent the proposal', deal_id: 3 })
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({
+      description: 'Sent the proposal',
+      deal_id: 3,
+    })
   })
 
   it('edits an activity', async () => {
@@ -91,7 +113,9 @@ describe('Timeline', () => {
     await userEvent.type(description, ' and more')
     await userEvent.click(within(dialog).getByRole('button', { name: /Save/ }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({ description: 'Entry 1 and more' })
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({
+      description: 'Entry 1 and more',
+    })
   })
 
   it('deletes an activity after asking', async () => {
