@@ -18,6 +18,8 @@ It has five sections:
 - **Deals**: the potential sales.
 - **Pipeline**: the deals as cards on a board, one column per stage.
 
+Every section comes in a light mode (the default) and a dark mode, switched from the top bar.
+
 ## Decisions
 
 Choices the product makes where the obvious reading leaves a gap. The requirements below follow them.
@@ -31,12 +33,14 @@ Choices the product makes where the obvious reading leaves a gap. The requiremen
 7. **A deal's activities on its contact's timeline** are worked out when the timeline is read, not copied. If a deal's main contact changes, the deal's whole history moves to the new contact's timeline. Deleting a contact does not delete activities logged on a deal.
 8. **Probability on a stage change.** The server sets the new stage's usual probability on every stage change, unless the same request also sends a probability different from the deal's current one. In that case the sent value is kept.
 9. **"Coming up" follow-ups.** The dashboard lists every overdue follow-up, plus those due today or in the next 7 days.
-10. **Stage colors.** New Sea Green, Qualified Marigold, Proposal Coral, Negotiation Cerulean, Won Midnight, Lost a neutral grey. Raspberry is kept for "late" and "overdue", so it always means a problem.
-11. **Contrast.** White on Cerulean and on Raspberry fails WCAG AA for normal text, and Sea Green, Marigold and Coral fail as text on white. Brand colors are fills with Midnight text, and the darker `-text` variants in Visual design are used for small text on white.
+10. **Stage colors.** New Sea Green, Qualified Marigold, Proposal Coral, Negotiation Cerulean, Won Midnight, Lost a neutral grey. Raspberry is kept for "late" and "overdue", so it always means a problem. Midnight would vanish on dark panels, so in dark mode Won is Sea Mist with Midnight text and Lost a dark slate (`--won` and `--lost` under Tokens).
+11. **Contrast.** White on Cerulean and on Raspberry fails WCAG AA for normal text, and Sea Green, Marigold and Coral fail as text on white. Brand colors are fills with Midnight text, and the darker `-text` variants in Visual design are used for small text on white. In dark mode, lighter `-text` variants take their place, so small colored text passes 4.5:1 on dark panels too.
 12. **Won and Lost columns grow forever.** The board shows every deal ever closed. Fine at one person's data size.
 13. **Money format.** Whole US dollars, shown as `$48,000`. Large dashboard figures may be shortened (`$1.2M`), with the full figure in a tooltip.
 14. **"Today" and time zones.** Everything uses the computer's local date and time. Late deals and overdue follow-ups are judged against the local date, computed by the backend.
 15. **No global search.** The top bar has no search box. Each table has its own (R16).
+16. **Dark mode is a choice kept in the browser.** The mode is saved in the browser's `localStorage`, not in the database, so it belongs to the browser, not to the data. It does not follow the device's own dark mode setting: light is the default until the user picks dark.
+17. **Dark surfaces are Midnight, not black.** Dark mode uses deep shades of Midnight for the page and panels and Sea Mist for text, rather than the neutral black panels `docs/BRAND.md` mentions, so the app keeps its brand color in both modes.
 
 ## Requirements
 
@@ -47,7 +51,7 @@ Choices the product makes where the obvious reading leaves a gap. The requiremen
 - R3. Every change is saved straight away through the API. It survives a browser refresh and an app restart.
 - R4. `npm run seed` asks "This deletes all data and restores the sample data. Continue? (y/N)" and does nothing unless the answer is `y`. `npm run seed -- --yes` skips the question.
 - R5. Tests use their own database file, set by the `ACCOUNTABLE_DB` environment variable. Running `npm test` never touches `data/accountable.db`.
-- R6. Light mode only, laid out for laptop and desktop screens 1280 px wide and up. No sign-in.
+- R6. Light mode by default, with a dark mode (R34–R36). Laid out for laptop and desktop screens 1280 px wide and up. No sign-in.
 - R7. No errors or warnings in the browser console during normal use. Forms check required fields before sending, so a missing field never shows as a failed request.
 - R8. The API answers only requests addressed to `localhost` or `127.0.0.1`, so a web page cannot reach it through DNS rebinding.
 
@@ -113,6 +117,12 @@ An organization has many contacts and many deals. Every field not marked require
   - Recent activity: the 10 latest timeline entries of any kind, with a link to their contact or deal.
   - Follow-ups: overdue ones first (oldest first, in Raspberry), then those due in the next 7 days. Each has a done checkbox; ticking it removes it from the list.
 - R32. The dashboard reloads its data each time it is opened, so it reflects a deal just won or a follow-up just added.
+
+### Appearance
+
+- R34. A sun or moon icon button on the right of the top bar, beside Add deal, switches between light and dark mode. Light mode shows the moon, dark mode the sun. Its accessible label names the action: "Switch to dark mode" or "Switch to light mode". It works from the keyboard (Tab to it, Enter or Space to press it). It is on every page, including record pages and "This page does not exist."
+- R35. The choice is saved in `localStorage` and applies before the page first draws, so a reload or a new tab in dark mode never flashes light. With nothing saved, or a value it does not recognise, the app is in light mode.
+- R36. Every part of the app follows the mode: pages, tables, forms, dialogs, menus, badges, the pipeline board, charts, and error and empty messages. Light mode looks exactly as it did before dark mode existed, apart from the toggle. Text in both modes meets decision 11.
 
 ### Sample data
 
@@ -207,47 +217,61 @@ Where things are:
 |---|---|
 | `api.ts` | API calls and types |
 | `format.ts` | money, dates, relative times, plurals |
+| `index.html` | a small inline script that reads the saved mode and sets it on `<html>` before the app loads (R35) |
 | `pipeline.ts` | the board's layout, moves, put-back of a refused move, totals |
 | `pages/` | one file per section; `records.tsx` holds the three record pages |
 | `forms/` | `OrganizationForm`, `ContactForm`, `DealForm` |
 | `components/` | `TopBar`, `DataTable` (search, sort, row actions, empty state), `RecordDialog` (form in a dialog), `ConfirmDelete` (fetches delete impact), `Timeline`, `ActivityForm`, `Badges` (`StageBadge`, `StatusBadge`, `LateTag`, `OverdueTag`) |
-| `theme.css` | every style: tokens below and the shared classes. No UI kit, so the brand is not fighting a default theme |
+| `theme.css` | every style: tokens below for both modes, and the shared classes. No UI kit, so the brand is not fighting a default theme. Components and charts take every color from these tokens, with no color values of their own |
 
 ### Visual design
 
-**Layout.** Mockup D (`docs/mockups/d-combined-*`) is the visual target. A white top bar, 64 px high, with the wordmark "Accountable" on the left, the five sections as tabs in a `#F0F4F5` segmented control (lucide icons LayoutDashboard, Building2, Users, DollarSign, Columns3; the active tab is a Midnight fill with white text and a Sea Green icon), and on the right an Add deal button that opens the deal form and then the new deal's page. Main area on the `#F0F4F5` page background, 28–32 px padding, full width. Each page starts with its title (26 px, semibold).
+**Layout.** Mockup D (`docs/mockups/d-combined-*`) is the visual target. A `--panel` top bar, 64 px high, with the wordmark "Accountable" on the left, the five sections as tabs in a `--tint` segmented control (lucide icons LayoutDashboard, Building2, Users, DollarSign, Columns3; the active tab is an `--active` fill with `--on-active` text and a Sea Green icon), and on the right an Add deal button that opens the deal form and then the new deal's page, with the light/dark toggle (R34) beside it as a secondary icon button. Main area on the `--bg` page background, 28–32 px padding, full width. Each page starts with its title (26 px, semibold).
 
-**Tokens.**
+**Tokens.** Every color, radius and shadow lives in `theme.css` as a token, with one value per mode. Components, badges and charts use these tokens and hold no color values of their own. Dark values apply when dark mode is on; light mode is the default. Contrast ratios are WCAG, on `--panel` unless stated.
 
-| Token | Value | Use |
-|---|---|---|
-| `--bg` | `#F0F4F5` | page |
-| `--panel` | `#FFFFFF` | panels, cards, tables |
-| `--ink` | `#073B4C` | all text |
-| `--ink-muted` | `#073B4C` at 65% | secondary text |
-| `--line` | `#073B4C` at 8% | table row dividers only |
-| `--green` / `--green-text` | `#06D6A0` / `#037A5B` | primary fill / text on white |
-| `--marigold` / `--marigold-text` | `#FFC145` / `#8A5A00` | |
-| `--coral` / `--coral-text` | `#F78C6B` / `#A84A2C` | |
-| `--cerulean` / `--cerulean-text` | `#118AB2` / `#0E7699` | info, links |
-| `--raspberry` / `--raspberry-text` | `#EF476F` / `#C8264D` | late, overdue, delete |
-| `--grey` | `#CDD8DB` (Sea Mist) | Lost stage, disabled |
-| `--radius` | 14 px panels, 10 px cards, 8 px inputs and buttons | |
-| `--shadow` | `0 1px 2px rgb(7 59 76 / 6%), 0 4px 16px rgb(7 59 76 / 6%)` | panels and cards, no outlines |
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--bg` | `#F0F4F5` | `#04232E` | page |
+| `--panel` | `#FFFFFF` | `#0A3442` | panels, cards, tables, top bar, dialogs, inputs |
+| `--tint` | `#E4ECEE` | `#0F4152` | segmented control, row and secondary button hover, Lost column header |
+| `--ink` | `#073B4C` (Midnight) | `#CDD8DB` (Sea Mist), 9.1:1 | all text |
+| `--muted` | Midnight at 68% | Sea Mist at 72%, 5.5:1 | secondary text |
+| `--line` | Midnight at 8% | Sea Mist at 10% | table row dividers only |
+| `--field-line` | Midnight at 18% | Sea Mist at 22% | input outlines |
+| `--dash` / `--dash-hover` | Midnight at 14% / 30% | Sea Mist at 18% / 35% | dashed "Add deal" button |
+| `--shade` | Midnight at 30% | Midnight at 30% | expected-revenue part of a pipeline track |
+| `--active` / `--on-active` | `#073B4C` / `#FFFFFF` | `#155468` / `#FFFFFF`, 8.4:1 | active tab and segmented button |
+| `--green` / `--green-text` | `#06D6A0` / `#037A5B` | `#06D6A0` / `#3FE3B8`, 8.1:1 | primary fill / small text |
+| `--green-hover` | `#05C493` | `#05C493` | primary button hover |
+| `--marigold` / `--marigold-text` | `#FFC145` / `#8A5A00` | `#FFC145` / `#FFD27A`, 9.3:1 | |
+| `--coral` / `--coral-text` | `#F78C6B` / `#A84A2C` | `#F78C6B` / `#FFAD94`, 7.4:1 | |
+| `--cerulean` / `--cerulean-text` | `#118AB2` / `#0E7699` | `#118AB2` / `#7FCDEB`, 7.5:1 | info, links |
+| `--cerulean-deep` | `#0E7699` | `#0E7699` | Negotiation column header, white text 5.2:1 |
+| `--raspberry` / `--raspberry-text` | `#EF476F` / `#C8264D` | `#EF476F` / `#FF9DB4`, 6.8:1 | late, overdue |
+| `--danger` / `--danger-hover` | `#C8264D` / `#AD1F41` | `#C8264D` / `#AD1F41` | destructive button and Late pill fill, white text 5.5:1 |
+| `--won` / `--on-won` | `#073B4C` / `#FFFFFF` | `#CDD8DB` / `#073B4C`, 8.3:1 | Won stage fill, and text on it |
+| `--won-text` | `#073B4C` | `#CDD8DB` | Won badge text |
+| `--lost` / `--lost-text` | `#CDD8DB` / `#4F6B74` | `#2B4A55` / `#9FB3B9`, 6.1:1 | Lost stage fill and disabled / Lost badge text |
+| `--late-bg` | `#FDF1F4` | `#253647`, Late text 6.3:1 | late pipeline card |
+| `--overlay` | Midnight at 40% | `#02141A` at 60% | behind dialogs |
+| `--shadow` | `0 1px 2px rgb(7 59 76 / 5%), 0 3px 12px rgb(7 59 76 / 5%)` | `0 1px 2px rgb(2 20 26 / 40%), 0 3px 12px rgb(2 20 26 / 40%)` | panels and cards, no outlines |
+| `--shadow-lift` | `0 16px 36px rgb(7 59 76 / 22%)` | `0 16px 36px rgb(2 20 26 / 60%)` | dialogs, a card being dragged |
+| `--radius` | 16 px | 16 px | panels. Cards 14 px, buttons 10 px, inputs 8 px, dialogs 18 px |
 
-All darker `-text` variants measure at least 5:1 on white.
+Light `-text` variants measure at least 5:1 on white. Dark `-text` variants measure at least 6.8:1 on `--panel` and at least 5.5:1 on their own badge tint. Brand fills keep Midnight text in both modes. The toast is `--ink` with `--panel` text, so it inverts with the mode.
 
 **Type.** Instrument Sans for all UI text: 14 px body, 13 px table cells, 12 px uppercase labels with 0.04 em tracking. JetBrains Mono for every number: money, percentages, dates in tables, counts, with tabular figures. Instrument Serif only for one accent: the dashboard greeting line ("Tuesday 8 December. Here is where sales stand.") in italic, 22 px.
 
-**Buttons.** Primary: Sea Green fill, Midnight text, semibold. Secondary: white with a Midnight 8% fill on hover. Destructive: `--raspberry-text` `#C8264D` fill with white text (5.47:1), because white on brand Raspberry is too faint for button labels.
+**Buttons.** Primary: Sea Green fill, Midnight text, semibold. Secondary: `--panel` with a `--tint` fill on hover. Destructive: `--danger` fill with white text (5.47:1), because white on brand Raspberry is too faint for button labels.
 
-**Badges.** Rounded pills, 12 px semibold, tinted fill (color at 18%) with the darker text variant. Stages per decision 10. Contact status: lead Cerulean, qualified Marigold, customer Sea Green. "Late" and "Overdue": Raspberry fill, white text, bold.
+**Badges.** Rounded pills, 12 px semibold, tinted fill (color at 18%) with its `-text` variant (Won uses `--won-text`, Lost `--lost-text`). Stages per decision 10. Contact status: lead Cerulean, qualified Marigold, customer Sea Green. "Late" and "Overdue": `--danger` fill, white text, bold.
 
-**Tables.** One white panel per table, no outer border, row dividers in `--line`, 44 px rows, hover tint `#F0F4F5`. Row actions (Edit, Delete) appear as icon buttons on row hover and on keyboard focus. Money and numbers right-aligned in mono.
+**Tables.** One `--panel` per table, no outer border, row dividers in `--line`, 44 px rows, hover tint `--tint`. Row actions (Edit, Delete) appear as icon buttons on row hover and on keyboard focus. Money and numbers right-aligned in mono.
 
-**Dialogs.** Centred white panel, 520 px wide, 16 px radius, Midnight overlay at 40%. Labels above fields; required fields marked "Required". Save is primary; Cancel secondary. Esc and the overlay close it. A failed delete's error clears when the dialog closes.
+**Dialogs.** Centred `--panel`, 520 px wide, 18 px radius, on `--overlay`. Labels above fields; required fields marked "Required". Save is primary; Cancel secondary. Esc and the overlay close it. A failed delete's error clears when the dialog closes.
 
-**Pipeline.** As `docs/mockups/d-combined-pipeline.html`. A summary strip: Open pipeline, Expected revenue (Sea Green text variant), and a bar showing each open stage's share of open value. Six columns at least 200 px wide, scrolling sideways if the window is narrow. Each column header is a filled block in its stage color (Negotiation uses `#0E7699` with white text, Won Midnight with white text, Lost `#E4ECEE`), with stage name, deal count, total value and expected revenue. Cards: white, 14 px radius, shadow; name semibold, organization muted, value in mono, probability as a figure and a thin meter in the stage color, close date. Late cards have a pale Raspberry background (`#FDF1F4`), the Raspberry "Late" pill and the close date in Raspberry text. While dragging, the card lifts and a placeholder shows where it will land. Each column ends with a dashed "Add deal" button.
+**Pipeline.** As `docs/mockups/d-combined-pipeline.html`. A summary strip: Open pipeline, Expected revenue (Sea Green text variant), and a bar showing each open stage's share of open value. Six columns at least 200 px wide, scrolling sideways if the window is narrow. Each column header is a filled block in its stage color (Negotiation `--cerulean-deep` with white text, Won `--won` with `--on-won` text, Lost `--tint`), with stage name, deal count, total value and expected revenue. Cards: `--panel`, 14 px radius, shadow; name semibold, organization muted, value in mono, probability as a figure and a thin meter in the stage color, close date. Late cards have a pale Raspberry background (`--late-bg`), the Raspberry "Late" pill and the close date in Raspberry text. While dragging, the card lifts and a placeholder shows where it will land. Each column ends with a dashed "Add deal" button.
 
 **Dashboard.** As `docs/mockups/d-combined-dashboard.html`. Two columns, the right one 400 px, 24 px gaps:
 
@@ -256,7 +280,7 @@ All darker `-text` variants measure at least 5:1 on white.
 3. Right, "Sales funnel": vertical steps from New to Won in stage colors, each labelled with its value.
 4. Below, two panels side by side: "Follow-ups" (overdue first with how many days late in Raspberry, then upcoming; each row has a done checkbox and links to its contact or deal) and "Recent activity" (grey type icon, description, record link, relative time).
 
-Charts use Recharts with the theme tokens, no chart borders, light gridlines in `--line`, and Instrument Sans for axis labels.
+Charts use Recharts with the theme tokens, no chart borders, light gridlines in `--line`, and Instrument Sans for axis labels. Data labels are `--ink` and point centres `--panel`, so charts follow the mode.
 
 **Copy.** Plain labels: "Add organization", "Log activity", "Delete deal", "Save", "Cancel". Empty states say what is missing and what to do ("No contacts match 'acme'. Clear search"). No exclamation marks. Money always with `$`.
 
@@ -264,9 +288,9 @@ Charts use Recharts with the theme tokens, no chart borders, light gridlines in 
 
 - **Backend (pytest)**: each rule in R8–R15, R31 and R33 against a temporary database: probability on stage change, hand-set probability kept, stage-change entry created, Won makes contact customer and never demotes, close date on closed deals, deletion cascades and set-nulls, move renumbers positions, funnel and monthly totals, trusted hosts, seed confirm prompt and `--yes`.
 - **Frontend (Vitest)**: money and date formatting, badges, late and overdue display, table search and sort, delete wording, the activity form, pipeline totals and put-back.
-- **End to end (Playwright with installed Chrome)**: starts both servers on their own ports and a test database seeded fresh before each test. Covers create, search, sort, edit and delete for each record type, surviving a reload; the contact status filter; dragging cards across and within columns, checking stage, probability, totals and persistence after reload; a refused move going back; adding a deal in a column; moving to Won and checking the contact; logging an activity with a follow-up and seeing it on the deal, the contact and the dashboard; marking it done; the dashboard figures against the API. Each test fails on any console error or warning.
+- **End to end (Playwright with installed Chrome)**: starts both servers on their own ports and a test database seeded fresh before each test. Covers create, search, sort, edit and delete for each record type, surviving a reload; the contact status filter; dragging cards across and within columns, checking stage, probability, totals and persistence after reload; a refused move going back; adding a deal in a column; moving to Won and checking the contact; logging an activity with a follow-up and seeing it on the deal, the contact and the dashboard; marking it done; the dashboard figures against the API. Clicking the light/dark toggle switches the mode, changes the button's label, and the mode is still on after a reload. Each test fails on any console error or warning.
 - Passing tests is necessary but not enough: a person also walks every section and action in a real browser, checks each screen by eye, and watches the console.
 
 ## Out of scope
 
-Not in Accountable today: sign-in, user accounts or several users sharing data, a record of who did what; making it reachable beyond the computer it runs on; dark mode or a phone layout; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
+Not in Accountable today: sign-in, user accounts or several users sharing data, a record of who did what; making it reachable beyond the computer it runs on; following the device's own dark mode setting; a phone layout; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
