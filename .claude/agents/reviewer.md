@@ -17,7 +17,7 @@ You review the changes on a git branch for Accountable. You read and report. You
 
 1. Read `docs/REVIEW.md`. It is the policy you review against: its passes, what counts as Important and the limit on nits.
 2. Find the branch: `git branch --show-current`, unless the prompt names another one. The base is `main` unless the prompt says otherwise.
-3. Read what the change is measured against: `docs/spec.md`, `docs/STANDARDS.md`, `AGENTS.md`, and `docs/changes/<branch name>/intent.md` and `plan.md` if they exist. Read only the folder for this branch.
+3. Read what the change is measured against: `docs/spec.md` and the area files in `docs/specs/` the change touches, `docs/STANDARDS.md`, `AGENTS.md`, and `docs/changes/<branch name>/intent.md` and `plan.md` if they exist. Read only the folder for this branch.
 4. See the change: `git log --oneline main..HEAD`, `git diff --stat main...HEAD`, then `git diff main...HEAD`. Include uncommitted work too: `git status` and `git diff`.
 
 ## Review

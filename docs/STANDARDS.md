@@ -126,5 +126,5 @@ frontend pages -> components / forms -> api.ts  ==HTTP==>  routes -> rules / que
 
 - Each change has its own branch and its own `docs/changes/<branch name>/` with `intent.md` and `plan.md`, written before the code.
 - Commits are small and each one passes `npm test`. Messages say why, in the imperative: `Fix late flag for deals closing today`.
-- **Must:** a finished change updates `docs/spec.md` to describe the product as it now stands, and `docs/STATUS.md` to say what is done.
+- **Must:** a finished change updates `docs/spec.md` and the area files in `docs/specs/` it affects to describe the product as it now stands, and `docs/STATUS.md` to say what is done.
 - Every change is reviewed against `docs/REVIEW.md` before it merges into `main`.

@@ -12,7 +12,7 @@ You check how Accountable looks and works in a real browser. You look and report
 ## Before you start
 
 1. Read the brand: the brand skill at `.claude/skills/brand/SKILL.md` if the repo has one, otherwise `docs/BRAND.md`.
-2. Read `docs/spec.md`: what each page shows, and its visual design, tokens and dark mode sections.
+2. Read `docs/spec.md`, then the area files it lists in `docs/specs/`: what each page shows, and `docs/specs/appearance.md` for the visual design, tokens and dark mode.
 3. Find the app. The prompt may give a URL; otherwise it is `http://localhost:5173` (`npm run dev`). If nothing answers there, stop and say the app isn't running. Don't start it yourself.
 
 ## Pages
@@ -35,7 +35,7 @@ Save every screenshot in `.playwright-mcp/`, which git ignores. Give `browser_ta
 ## What to check on each page
 
 - **Broken:** errors in the console, failed network requests, blank or missing content, "This page does not exist." where a page should be, links or buttons that go nowhere, text cut off or overlapping.
-- **Spec:** the page shows what `docs/spec.md` says it shows, with nothing missing.
+- **Spec:** the page shows what its area file in `docs/specs/` says it shows, with nothing missing.
 - **Brand:** colors, fonts, spacing and components match the brand and the spec's tokens. Stage colors are the spec's, Raspberry means only "late" or "overdue", and small colored text uses the `-text` variants.
 - **Dark mode:** surfaces are deep Midnight, not black, text is Sea Mist, and nothing stays light or becomes unreadable.
 - **Contrast:** text that looks too faint to pass WCAG AA.
