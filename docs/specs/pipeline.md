@@ -4,7 +4,7 @@ The board of deals, one column per stage, with drag and drop and totals. Part of
 
 ## Decisions
 
-12\. **Won and Lost columns grow forever.** The board shows every deal ever closed. Fine at one person's data size.
+12\. **Won and Lost columns grow forever.** The board shows every deal ever closed. Fine at a small team's data size.
 
 ## Requirements
 

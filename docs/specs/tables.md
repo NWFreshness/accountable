@@ -4,7 +4,7 @@ The Organizations, Contacts and Deals lists: search, sort, add, edit, delete, co
 
 ## Decisions
 
-15\. **No global search.** The top bar has no search box. Each table has its own (R16).
+15\. **Two kinds of search.** The top-bar search finds organizations, contacts and deals by name, on the server, across the whole app (R46). Each table also has its own search box, which filters the rows already shown by any cell (R16).
 
 ## Requirements
 
