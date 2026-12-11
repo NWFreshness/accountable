@@ -11,8 +11,7 @@ export default defineConfig({
   // One database is shared by the tests, so they run one at a time.
   workers: 1,
   fullyParallel: false,
-  // CI also writes an HTML report, uploaded when the run fails.
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
+  reporter: 'list',
   timeout: 30_000,
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
