@@ -26,6 +26,7 @@ The data lives in `data/accountable.db`. It is created with the sample data the 
 - `backend/app/`: FastAPI and SQLAlchemy Core. `rules.py` holds the business rules (stage probabilities, late, overdue, what a stage change does), `seed.py` the sample data and the reset command.
 - `frontend/src/`: React app. `pages/` has one file per section (`records.tsx` holds the three record pages), `components/` the shared pieces, `pipeline.ts` the board's layout and totals.
 - `e2e/`: Playwright tests, one file per area. Each test starts from fresh sample data and fails on any browser console error or warning.
+- `.claude/agents/`: two Claude Code subagents, both on Sonnet. `reviewer` reviews a branch against `docs/REVIEW.md` and reports findings by severity; the hook `.claude/hooks/reviewer-read-only.sh` lets its Bash run only commands that read. `ui-check` opens each page of the running app in light and dark mode with the Playwright MCP server, saves screenshots in `.playwright-mcp/` (git ignores it), and reports anything broken or off-brand. Neither changes code. Claude Code loads new subagents only when a session starts.
 
 ## Tests
 
