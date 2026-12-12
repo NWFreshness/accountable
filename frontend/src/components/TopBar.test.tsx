@@ -5,11 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mockFetch, renderWithApp } from '../test-utils'
 import { TopBar } from './TopBar'
 
-afterEach(() => {
-  vi.unstubAllGlobals()
-  localStorage.clear()
-  delete document.documentElement.dataset.mode
-})
+afterEach(() => vi.unstubAllGlobals())
 
 function renderBar() {
   return renderWithApp(
@@ -44,6 +40,17 @@ describe('TopBar', () => {
     expect(within(nav).getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current')
   })
 
+  it('has the search box between the sections and Add deal', () => {
+    mockFetch({})
+    renderBar()
+    const bar = screen.getByRole('banner')
+    const box = within(bar).getByRole('combobox')
+    const nav = within(bar).getByRole('navigation', { name: 'Sections' })
+    const add = within(bar).getByRole('button', { name: 'Add deal' })
+    expect(nav.compareDocumentPosition(box)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(box.compareDocumentPosition(add)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
   it('adds a deal from anywhere and opens it', async () => {
     const calls = mockFetch({
       ...lists,
@@ -75,38 +82,15 @@ describe('TopBar', () => {
     expect(screen.getByText('Home')).toBeInTheDocument()
   })
 
-  it('switches to dark mode and back, and remembers the choice', async () => {
+  it('has the search box and the account menu, and no light/dark toggle', () => {
     mockFetch({})
     renderBar()
-    const toDark = screen.getByRole('button', { name: 'Switch to dark mode' })
-    expect(toDark.querySelector('.lucide-moon')).not.toBeNull()
-
-    await userEvent.click(toDark)
-    expect(document.documentElement).toHaveAttribute('data-mode', 'dark')
-    expect(localStorage.getItem('accountable-mode')).toBe('dark')
-    const toLight = screen.getByRole('button', { name: 'Switch to light mode' })
-    expect(toLight.querySelector('.lucide-sun')).not.toBeNull()
-
-    await userEvent.click(toLight)
-    expect(document.documentElement).not.toHaveAttribute('data-mode')
-    expect(localStorage.getItem('accountable-mode')).toBe('light')
-    expect(screen.getByRole('button', { name: 'Switch to dark mode' })).toBeInTheDocument()
-  })
-
-  it('starts in dark mode when dark is saved', () => {
-    localStorage.setItem('accountable-mode', 'dark')
-    mockFetch({})
-    renderBar()
-    expect(screen.getByRole('button', { name: 'Switch to light mode' })).toBeInTheDocument()
-  })
-
-  it('puts the toggle on the right, after Add deal', () => {
-    mockFetch({})
-    renderBar()
-    const buttons = within(screen.getByRole('banner')).getAllByRole('button')
+    const bar = screen.getByRole('banner')
+    expect(within(bar).getByRole('combobox', { name: 'Search' })).toBeInTheDocument()
+    const buttons = within(bar).getAllByRole('button')
     expect(buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent?.trim())).toEqual([
       'Add deal',
-      'Switch to dark mode',
+      'Account menu',
     ])
   })
 })

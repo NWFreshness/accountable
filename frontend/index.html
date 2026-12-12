@@ -6,14 +6,20 @@
     <link rel="icon" href="data:," />
     <title>Accountable</title>
     <script>
-      // Apply the saved mode before the first paint, so dark mode never flashes light (spec R35).
-      // Same key and attribute as src/mode.ts.
+      // Apply the saved theme before the first paint, so it never flashes the other mode (spec R35).
+      // Anything but light or dark is System, which follows the device. Same key, query and
+      // attribute as src/mode.ts.
+      let saved = null
       try {
-        if (localStorage.getItem('accountable-mode') === 'dark')
-          document.documentElement.dataset.mode = 'dark'
+        saved = localStorage.getItem('accountable-mode')
       } catch {
-        // Storage blocked: stay in light mode.
+        // Storage blocked: System.
       }
+      if (
+        saved === 'dark' ||
+        (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+      )
+        document.documentElement.dataset.mode = 'dark'
     </script>
   </head>
   <body>

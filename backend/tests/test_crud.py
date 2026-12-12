@@ -77,7 +77,9 @@ def test_changes_survive_a_restart(db_file, api):
     api.patch(f"organizations/{org['id']}", name="After", website="after.com")
     d = api.deal()
     api.c.delete(f"/api/deals/{d['id']}")
-    with TestClient(app, base_url="http://localhost") as again:  # a new engine on the same file
+    with TestClient(
+        app, base_url="http://localhost", headers=api.c.headers
+    ) as again:  # a new engine on the same file
         orgs = again.get("/api/organizations").json()
         assert [(o["name"], o["website"]) for o in orgs] == [("After", "after.com")]
         assert again.get("/api/deals").json() == []

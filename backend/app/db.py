@@ -1,6 +1,5 @@
-"""The SQLite database: table definitions and the engine."""
+"""The database: table definitions and the engine, on Postgres or a SQLite file."""
 
-import os
 from pathlib import Path
 
 from sqlalchemy import (
@@ -17,10 +16,29 @@ from sqlalchemy import (
     Text,
     create_engine,
     event,
+    make_url,
 )
 from sqlalchemy.engine import Engine
 
 metadata = MetaData()
+
+# One row per person who has signed in, with the name and email from their latest token.
+users = Table(
+    "users",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("email", String, nullable=False),
+    Column("name", String),
+)
+
+
+def _who() -> list[Column]:
+    """Who added the record and who last changed it; empty for the sample data."""
+    return [
+        Column("created_by", String, ForeignKey("users.id", ondelete="SET NULL")),
+        Column("updated_by", String, ForeignKey("users.id", ondelete="SET NULL")),
+    ]
+
 
 organizations = Table(
     "organizations",
@@ -30,6 +48,7 @@ organizations = Table(
     Column("website", String),
     Column("industry", String),
     Column("notes", Text),
+    *_who(),
 )
 
 contacts = Table(
@@ -42,6 +61,7 @@ contacts = Table(
     Column("job_title", String),
     Column("status", String, nullable=False, default="lead"),
     Column("organization_id", Integer, ForeignKey("organizations.id", ondelete="SET NULL")),
+    *_who(),
 )
 
 deals = Table(
@@ -56,6 +76,7 @@ deals = Table(
     Column("position", Integer, nullable=False, default=0),
     Column("organization_id", Integer, ForeignKey("organizations.id", ondelete="SET NULL")),
     Column("contact_id", Integer, ForeignKey("contacts.id", ondelete="SET NULL")),
+    *_who(),
 )
 
 activities = Table(
@@ -70,28 +91,35 @@ activities = Table(
     Column("contact_id", Integer, ForeignKey("contacts.id", ondelete="CASCADE")),
     Column("deal_id", Integer, ForeignKey("deals.id", ondelete="CASCADE")),
     CheckConstraint("(contact_id IS NULL) != (deal_id IS NULL)", name="activity_has_one_record"),
+    *_who(),
 )
 
 
-def db_path() -> Path:
-    return Path(os.environ.get("ACCOUNTABLE_DB", "data/accountable.db"))
-
-
-def make_engine(path: Path | None = None, seed_if_new: bool = True) -> Engine:
-    """Open the database file, creating the tables, and the sample data when the file is new."""
-    path = Path(path or db_path())
-    path.parent.mkdir(parents=True, exist_ok=True)
-    is_new = not path.exists()
+def create(url: str) -> Engine:
+    """An engine for the database URL, with no tables made."""
+    u = make_url(url)
+    if u.get_backend_name() != "sqlite":
+        # The pooler drops idle connections; check each one before use.
+        return create_engine(u.set(drivername="postgresql+psycopg"), pool_pre_ping=True)
+    if u.database:
+        Path(u.database).parent.mkdir(parents=True, exist_ok=True)
     # FastAPI runs sync routes in worker threads, so a connection may move between threads.
-    engine = create_engine(f"sqlite:///{path}", connect_args={"check_same_thread": False})
+    engine = create_engine(u, connect_args={"check_same_thread": False})
 
     # SQLite ignores ON DELETE rules unless this is set on every connection.
     @event.listens_for(engine, "connect")
     def _foreign_keys_on(dbapi_connection, _record):
         dbapi_connection.execute("PRAGMA foreign_keys=ON")
 
-    metadata.create_all(engine)
-    if is_new and seed_if_new:
+    return engine
+
+
+def make_engine(url: str, seed_if_new: bool = True) -> Engine:
+    """Open the database, run its migrations, and add the sample data when they made the tables."""
+    from . import migrations
+
+    engine = create(url)
+    if migrations.run(engine) and seed_if_new:
         from .seed import seed
 
         seed(engine)

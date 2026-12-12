@@ -3,11 +3,12 @@
 import sys
 from datetime import datetime, time, timedelta
 from itertools import pairwise
+from pathlib import Path
 
-from sqlalchemy import delete, insert
+from sqlalchemy import delete, insert, make_url
 from sqlalchemy.engine import Engine
 
-from . import rules
+from . import rules, settings
 from .db import activities, contacts, deals, make_engine, organizations
 
 ORGANIZATIONS = [
@@ -285,7 +286,7 @@ ACTIVITIES = [
 
 
 def seed(engine: Engine) -> None:
-    """Replace every record with the sample data."""
+    """Replace every record with the sample data. The people in `users` stay."""
     today = rules.today()
     at = lambda days_ago, hour: datetime.combine(today - timedelta(days=days_ago), time(hour, 0))
     in_days = lambda n: None if n is None else today + timedelta(days=n)
@@ -389,12 +390,17 @@ def seed(engine: Engine) -> None:
 
 
 def main(argv: list[str]) -> int:
+    database_url = settings.database_url()
+    url = make_url(database_url)
+    where = url.host if url.host else Path(url.database or "").name
     if "--yes" not in argv:
-        answer = input("This deletes all data and restores the sample data. Continue? (y/N) ")
+        answer = input(
+            f"This deletes all data in {where} and restores the sample data. Continue? (y/N) "
+        )
         if answer.strip().lower() != "y":
             print("Nothing changed.")
             return 0
-    engine = make_engine(seed_if_new=False)
+    engine = make_engine(database_url, seed_if_new=False)
     seed(engine)
     engine.dispose()
     print("Sample data restored.")

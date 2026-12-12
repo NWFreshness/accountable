@@ -4,6 +4,7 @@ import { Pencil, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api, type ContactDetail, type DealDetail, type OrganizationDetail } from '../api'
+import { AddedBy } from '../components/AddedBy'
 import { LateTag, StageBadge, StatusBadge } from '../components/Badges'
 import { ConfirmDelete, type DeleteKind } from '../components/ConfirmDelete'
 import { DataTable } from '../components/DataTable'
@@ -19,7 +20,7 @@ import { dealColumns } from './Deals'
 type ShellProps = {
   kind: DeleteKind
   list: { to: string; label: string }
-  record: { id: number; name: string }
+  record: { id: number; name: string; created_by: string | null; updated_by: string | null }
   badges?: ReactNode
   form: (done: () => void) => ReactNode
   children: ReactNode
@@ -46,6 +47,7 @@ function RecordShell({ kind, list, record, badges, form, children }: ShellProps)
           <Trash2 size={15} aria-hidden /> Delete {kind}
         </button>
       </div>
+      <AddedBy created_by={record.created_by} updated_by={record.updated_by} />
       {children}
       <RecordDialog open={editing} onOpenChange={setEditing} title={`Edit ${kind}`}>
         {editing && form(() => setEditing(false))}

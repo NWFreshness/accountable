@@ -1,33 +1,61 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 
-const toggle = (page: Page) => page.getByRole('banner').getByRole('button', { name: /^Switch to/ })
+const menuButton = (page: Page) =>
+  page.getByRole('banner').getByRole('button', { name: 'Account menu' })
 const html = (page: Page) => page.locator('html')
+const DARK_BG = 'rgb(4, 35, 46)'
+const LIGHT_BG = 'rgb(240, 244, 245)'
 
-test('a fresh browser opens in light mode', async ({ page }) => {
+async function choose(page: Page, theme: 'Light' | 'Dark' | 'System') {
+  await menuButton(page).click()
+  await page.getByRole('menuitemradio', { name: theme }).click()
+  await expect(page.getByRole('menu')).toBeHidden()
+}
+
+test('with nothing saved the app follows the device, and its changes', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/')
-  await expect(toggle(page)).toHaveAccessibleName('Switch to dark mode')
+  await expect(html(page)).toHaveAttribute('data-mode', 'dark')
+  await expect(page.locator('body')).toHaveCSS('background-color', DARK_BG)
+  await page.emulateMedia({ colorScheme: 'light' })
   await expect(html(page)).not.toHaveAttribute('data-mode')
+  await expect(page.locator('body')).toHaveCSS('background-color', LIGHT_BG)
 })
 
-test('the toggle switches to dark mode, which stays on after a reload, and back', async ({
-  page,
-}) => {
+test('Dark chosen in the menu stays after a reload, with the device light', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/')
-  await toggle(page).click()
+  await choose(page, 'Dark')
   await expect(html(page)).toHaveAttribute('data-mode', 'dark')
-  await expect(toggle(page)).toHaveAccessibleName('Switch to light mode')
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(4, 35, 46)')
-
   await page.reload()
   await expect(html(page)).toHaveAttribute('data-mode', 'dark')
-  await expect(toggle(page)).toHaveAccessibleName('Switch to light mode')
+  await menuButton(page).click()
+  await expect(page.getByRole('menuitemradio', { name: 'Dark' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+})
 
-  await toggle(page).click()
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(240, 244, 245)')
+test('Light chosen in the menu stays after a reload, with the device dark', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/')
+  await choose(page, 'Light')
+  await expect(html(page)).not.toHaveAttribute('data-mode')
   await page.reload()
   await expect(html(page)).not.toHaveAttribute('data-mode')
-  await expect(toggle(page)).toHaveAccessibleName('Switch to dark mode')
+  await expect(page.locator('body')).toHaveCSS('background-color', LIGHT_BG)
+})
+
+test('System chosen in the menu follows the device again', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('accountable-mode', 'light'))
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/')
+  await expect(html(page)).not.toHaveAttribute('data-mode')
+  await choose(page, 'System')
+  await expect(html(page)).toHaveAttribute('data-mode', 'dark')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(html(page)).not.toHaveAttribute('data-mode')
 })
 
 test('a saved dark mode is on before the app appears, so it never flashes light', async ({
@@ -50,33 +78,44 @@ test('a saved dark mode is on before the app appears, so it never flashes light'
   )
 })
 
-test('the toggle works from the keyboard', async ({ page }) => {
+test('a saved value it does not recognise opens in System', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('accountable-mode', 'blue'))
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/')
+  await expect(html(page)).toHaveAttribute('data-mode', 'dark')
+  await menuButton(page).click()
+  await expect(page.getByRole('menuitemradio', { name: 'System' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+})
+
+test('the menu works from the keyboard', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/')
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press('Tab')
-    if (await toggle(page).evaluate((el) => el === document.activeElement)) break
+    if (await menuButton(page).evaluate((el) => el === document.activeElement)) break
   }
-  await expect(toggle(page)).toBeFocused()
+  await expect(menuButton(page)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('menuitemradio', { name: 'Light' })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
   await page.keyboard.press('Enter')
   await expect(html(page)).toHaveAttribute('data-mode', 'dark')
+  await expect(page.getByRole('menu')).toBeHidden()
   await page.keyboard.press('Space')
-  await expect(html(page)).not.toHaveAttribute('data-mode')
+  await expect(page.getByRole('menu')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toBeHidden()
 })
 
-test('the toggle is on record pages and on a page that does not exist', async ({ page }) => {
+test('the menu is on record pages and on a page that does not exist', async ({ page }) => {
   await page.goto('/deals/1')
-  await expect(toggle(page)).toBeVisible()
+  await expect(menuButton(page)).toHaveText('AR')
   await page.goto('/no-such-page')
   await expect(page.getByText('This page does not exist.')).toBeVisible()
-  await expect(toggle(page)).toBeVisible()
-})
-
-test('a saved value it does not recognise opens in light mode', async ({ page }) => {
-  await page.goto('/')
-  await page.evaluate(() => localStorage.setItem('accountable-mode', 'blue'))
-  await page.reload()
-  await expect(html(page)).not.toHaveAttribute('data-mode')
-  await expect(toggle(page)).toHaveAccessibleName('Switch to dark mode')
+  await expect(menuButton(page)).toBeVisible()
 })
 
 test('in dark mode the expected-revenue shade matches its key swatch', async ({ page }) => {

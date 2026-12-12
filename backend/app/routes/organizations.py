@@ -2,11 +2,22 @@ from fastapi import APIRouter
 from sqlalchemy import delete, func, insert, select, update
 
 from .. import rules
+from ..auth import Me
 from ..db import contacts, deals, organizations
 from ..models import OrganizationIn, OrganizationPatch
-from ..queries import Eng, deal_rows, get_or_404
+from ..queries import Eng, changed, deal_rows, get_or_404, with_people
 
 router = APIRouter(prefix="/organizations", tags=["organizations"])
+
+
+def _rows(conn, table, *where) -> list[dict]:
+    q = with_people(select(table), table).where(*where).order_by(table.c.name)
+    return [dict(r) for r in conn.execute(q).mappings()]
+
+
+def _one(conn, id: int) -> dict:
+    get_or_404(conn, organizations, id)
+    return _rows(conn, organizations, organizations.c.id == id)[0]
 
 
 @router.get("")
@@ -28,8 +39,7 @@ def list_organizations(engine: Eng):
             )
         }
         out = []
-        for row in conn.execute(select(organizations).order_by(organizations.c.name)).mappings():
-            o = dict(row)
+        for o in _rows(conn, organizations):
             o["contact_count"] = n_contacts.get(o["id"], 0)
             o["open_deal_count"], o["open_value"] = open_deals.get(o["id"], (0, 0))
             out.append(o)
@@ -37,33 +47,34 @@ def list_organizations(engine: Eng):
 
 
 @router.post("", status_code=201)
-def create_organization(body: OrganizationIn, engine: Eng):
+def create_organization(body: OrganizationIn, engine: Eng, me: Me):
     with engine.begin() as conn:
-        id = conn.execute(insert(organizations).values(**body.values())).lastrowid
-        return get_or_404(conn, organizations, id)
+        values = body.values()
+        id = conn.execute(
+            insert(organizations).values(**values, created_by=me.id, updated_by=me.id)
+        ).lastrowid
+        return _one(conn, id)
 
 
 @router.get("/{id}")
 def get_organization(id: int, engine: Eng):
     with engine.connect() as conn:
-        o = get_or_404(conn, organizations, id)
-        o["contacts"] = [
-            dict(r)
-            for r in conn.execute(
-                select(contacts).where(contacts.c.organization_id == id).order_by(contacts.c.name)
-            ).mappings()
-        ]
+        o = _one(conn, id)
+        o["contacts"] = _rows(conn, contacts, contacts.c.organization_id == id)
         o["deals"] = deal_rows(conn, deals.c.organization_id == id)
         return o
 
 
 @router.patch("/{id}")
-def update_organization(id: int, body: OrganizationPatch, engine: Eng):
+def update_organization(id: int, body: OrganizationPatch, engine: Eng, me: Me):
     with engine.begin() as conn:
-        get_or_404(conn, organizations, id)
-        if values := body.values():
-            conn.execute(update(organizations).where(organizations.c.id == id).values(**values))
-        return get_or_404(conn, organizations, id)
+        if values := changed(get_or_404(conn, organizations, id), body.values()):
+            conn.execute(
+                update(organizations)
+                .where(organizations.c.id == id)
+                .values(**values, updated_by=me.id)
+            )
+        return _one(conn, id)
 
 
 @router.get("/{id}/delete-impact")

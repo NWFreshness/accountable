@@ -59,22 +59,23 @@ browser ──► Vite and FastAPI on their own ports ──► SQLite test file
 ```
 
 - Root `package.json`: workspace `frontend/`. Scripts:
-  - `dev`: `concurrently` runs `uv run uvicorn backend.app.main:app --port 8000 --env-file .env` and the frontend dev server with `--open`.
-  - `dev:test`: the same app with test sign-in on `data/dev-test.db`, seeded when new, for ui-check. It needs no `.env` and no internet connection.
+  - `dev`: `concurrently` runs `uv run python -m backend.app.serve` (which reads `.env` and checks the settings before starting uvicorn on 8000) and the frontend dev server with `--open`.
+  - `dev:test`: the same app through `serve --test`: test sign-in on `data/dev-test.db`, seeded when new, for ui-check. It needs no `.env` and no internet connection.
   - `build`: builds the frontend into `frontend/dist`.
-  - `start`: serves the built app as Render does (R37).
+  - `start`: `uv run python -m backend.app.serve`, serving the built app as Render does (R37).
   - `test`: backend pytest, then frontend type check and Vitest, then Playwright.
-  - `seed`: `uv run python -m backend.app.seed`.
-  - `postinstall`: `uv sync`.
+  - `seed`: `uv run --env-file .env python -m backend.app.seed`; it stops with a message when there is no `.env`.
+  - `postinstall`: `uv sync` and `lefthook install`.
 - The backend owns every business rule (R9–R15, late, totals, funnel, who added and changed, search). The frontend displays what it gets and does optimistic updates only on the pipeline.
 
 ### Backend (`backend/app/`)
 
 | File | Job |
 |---|---|
+| `serve.py` | entry point for `dev`, `dev:test` and `start`: loads `.env` (the only code that reads it), or with `--test` sets test sign-in on `data/dev-test.db`, checks the settings, then runs uvicorn on `--host` and `$PORT` |
 | `settings.py` | reads `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `ACCOUNTABLE_TEST_SIGN_IN` from the environment; stops with a clear message when one is missing (R1) or test sign-in is on with a database that is not SQLite (decision 20) |
 | `db.py` | engine from `DATABASE_URL`, `MetaData` with the tables, `foreign_keys=ON` on SQLite, runs the migrations, seeds when the tables are new |
-| `migrations/` | numbered migrations, run in order on start; the database records which have run |
+| `migrations/` | numbered migrations, run in order on start and recorded in `schema_migrations`: `001` creates the tables; `002` turns on row level security on every table on Postgres, so Supabase's own REST API, reachable with the publishable key, shows no rows (the backend connects as the tables' owner, which RLS does not restrict) |
 | `auth.py` | checks the token on every request, keeps the `users` row up to date, and gives routes the signed-in person (decision 21); test sign-in (decision 20) |
 | `models.py` | Pydantic request and response models |
 | `queries.py` | shared reads and lookups, such as 404 for an unknown id, and the names of who added and changed a record |
@@ -113,7 +114,7 @@ API (JSON, all under `/api`). Every route except `GET /health` and `GET /config`
 | `GET /health` | `{ok: true}`. No sign-in needed |
 | `GET /config` | `{supabase_url, supabase_publishable_key, test_sign_in}`, all safe to show anyone. No sign-in needed |
 | `POST /test-sign-in` | only with test sign-in on (decision 20); 404 otherwise |
-| `GET /me` | the signed-in person: `{id, name, email, initials}`, with `name` already falling back to the email (decision 22) |
+| `GET /me` | the signed-in person: `{id, name, email, initials}`; `name` is `null` when they have no display name, and `initials` already fall back to the email (decision 22) |
 | `GET/POST /organizations`, `GET/PATCH/DELETE /organizations/{id}` | GET one includes contacts and deals; list includes counts and open value |
 | `GET/POST /contacts`, `GET/PATCH/DELETE /contacts/{id}` | GET one includes organization, deals, timeline |
 | `GET/POST /deals`, `GET/PATCH/DELETE /deals/{id}` | each deal includes `expected_revenue` and `late`; GET one includes timeline |
@@ -141,7 +142,7 @@ Libraries:
 | Charts | Recharts |
 | Drag and drop | dnd-kit (`core`, `sortable`) |
 | Dialogs, menus, checkbox | Radix UI primitives |
-| Sign-in and the session | `@supabase/supabase-js` (Auth only: the browser never queries the database) |
+| Sign-in and the session | `@supabase/auth-js`, Supabase's Auth-only client: the browser never queries the database |
 | Icons | lucide-react |
 | Dates | date-fns |
 | Fonts | `@fontsource/instrument-sans`, `@fontsource/instrument-serif`, `@fontsource/jetbrains-mono` |
@@ -154,8 +155,8 @@ Where things are:
 |---|---|
 | `api.ts` | API calls and types; adds the token to every call, and on a 401 returns the app to the sign-in screen |
 | `auth.ts` | sign-in, sign-out and the session, through Supabase Auth or test sign-in as `GET /api/config` says |
-| `format.ts` | money, dates, relative times, plurals, initials |
-| `mode.ts` | the theme store: Light, Dark or System, and following the device in System (R35) |
+| `format.ts` | money, dates, relative times, plurals (initials come from `GET /api/me`) |
+| `mode.ts` | the theme store: `readTheme`, `saveTheme` and `useTheme` (Light, Dark or System, following the device in System through `matchMedia`) (R35) |
 | `index.html` | a small inline script that reads the saved theme, works out System from the device's setting and sets the mode on `<html>` before the app loads (R35) |
 | `pipeline.ts` | the board's layout, moves, put-back of a refused move, totals |
 | `pages/` | one file per section; `records.tsx` holds the three record pages; `SignIn.tsx` the sign-in screen |

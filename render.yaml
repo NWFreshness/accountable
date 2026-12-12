@@ -1,0 +1,20 @@
+# One web service: FastAPI serves the API and the built frontend from frontend/dist.
+# Test sign-in (ACCOUNTABLE_TEST_SIGN_IN) is never set here.
+services:
+  - type: web
+    name: accountable
+    plan: free
+    runtime: python
+    buildCommand: pip install uv && uv sync --frozen && npm ci && npm run build
+    startCommand: uv run python -m backend.app.serve --host 0.0.0.0
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      # The team's time zone, such as America/New_York. Without it "today" is UTC.
+      - key: TZ
+        sync: false

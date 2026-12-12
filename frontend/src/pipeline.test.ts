@@ -22,6 +22,8 @@ const deal = (
   contact_name: null,
   expected_revenue: (value * probability) / 100,
   late: false,
+  created_by: null,
+  updated_by: null,
 })
 
 const deals = [

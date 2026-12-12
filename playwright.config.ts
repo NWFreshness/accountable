@@ -5,6 +5,16 @@ import { defineConfig } from '@playwright/test'
 export const API_PORT = '8011'
 export const WEB_PORT = '5181'
 export const TEST_DB = 'data/e2e-test.db'
+// Test sign-in on a SQLite file, with the Supabase settings blanked. uvicorn is started directly,
+// so .env is never read and nothing here can reach the team's data.
+export const TEST_API_ENV = {
+  DATABASE_URL: `sqlite:///${TEST_DB}`,
+  ACCOUNTABLE_TEST_SIGN_IN: '1',
+  SUPABASE_URL: '',
+  SUPABASE_PUBLISHABLE_KEY: '',
+}
+// Every process the tests start inherits these, so none can pick up the team's database.
+Object.assign(process.env, TEST_API_ENV)
 
 export default defineConfig({
   testDir: 'e2e',
@@ -21,9 +31,10 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: `uv run uvicorn backend.app.main:app --port ${API_PORT}`,
+      // A fresh database each run, so the migrations always build it from the current schema.
+      command: `node -e "require('fs').rmSync('${TEST_DB}', { force: true })" && uv run uvicorn backend.app.main:app --port ${API_PORT}`,
       url: `http://127.0.0.1:${API_PORT}/api/health`,
-      env: { ACCOUNTABLE_DB: TEST_DB },
+      env: TEST_API_ENV,
       reuseExistingServer: false,
     },
     {

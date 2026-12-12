@@ -19,6 +19,8 @@ const deal = (d: Partial<Deal>): Deal => ({
   contact_name: null,
   expected_revenue: 0,
   late: false,
+  created_by: null,
+  updated_by: null,
   ...d,
 })
 

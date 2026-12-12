@@ -1,4 +1,6 @@
-// Types for the backend's JSON, and one fetch helper that turns error responses into ApiError.
+// Types for the backend's JSON, and one fetch helper that sends the token and turns error responses into ApiError.
+
+import { getToken, signOut } from './auth'
 
 export const STAGES = ['New', 'Qualified', 'Proposal', 'Negotiation', 'Won', 'Lost'] as const
 export type Stage = (typeof STAGES)[number]
@@ -17,6 +19,8 @@ export type Organization = {
   contact_count?: number
   open_deal_count?: number
   open_value?: number
+  created_by: string | null
+  updated_by: string | null
 }
 
 export type Contact = {
@@ -28,6 +32,8 @@ export type Contact = {
   status: Status
   organization_id: number | null
   organization_name: string | null
+  created_by: string | null
+  updated_by: string | null
 }
 
 export type Deal = {
@@ -44,6 +50,8 @@ export type Deal = {
   contact_name: string | null
   expected_revenue: number
   late: boolean
+  created_by: string | null
+  updated_by: string | null
 }
 
 export type Activity = {
@@ -58,6 +66,8 @@ export type Activity = {
   deal_id: number | null
   contact_name: string | null
   deal_name: string | null
+  created_by: string | null
+  updated_by: string | null
 }
 
 export type OrganizationDetail = Organization & { contacts: Contact[]; deals: Deal[] }
@@ -74,6 +84,15 @@ export type Dashboard = {
   funnel: { stage: Stage; value: number }[]
   follow_ups: Activity[]
   recent_activity: Activity[]
+}
+
+/** The signed-in person, from GET /api/me. */
+export type Me = { id: string; name: string | null; email: string; initials: string }
+
+export type SearchResults = {
+  organizations: { id: number; name: string }[]
+  contacts: { id: number; name: string; organization: string | null }[]
+  deals: { id: number; name: string; organization: string | null; stage: Stage }[]
 }
 
 export class ApiError extends Error {
@@ -122,12 +141,23 @@ function toError(status: number, detail: Detail | undefined): ApiError {
   return new ApiError(status, detail ?? `The server returned ${status}`)
 }
 
-export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  const token = getToken()
+  const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {}
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
   const res = await fetch(`/api${path}`, {
     method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal,
   })
+  // The session has ended: back to the sign-in screen, at the same address (R41).
+  if (res.status === 401) void signOut()
   if (!res.ok) {
     const json = await res.json().catch(() => ({}))
     throw toError(res.status, json.detail)
@@ -141,3 +171,8 @@ export const api = {
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
   del: (path: string) => request<void>('DELETE', path),
 }
+
+export const getMe = () => api.get<Me>('/me')
+
+export const search = (q: string, signal?: AbortSignal) =>
+  request<SearchResults>('GET', `/search?q=${encodeURIComponent(q)}`, undefined, signal)

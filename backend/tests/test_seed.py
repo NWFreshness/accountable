@@ -1,19 +1,23 @@
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from backend.app import rules, seed
-from backend.app.db import activities, contacts, deals, make_engine, organizations
+from backend.app.auth import sign_test_token
+from backend.app.db import activities, contacts, deals, make_engine, organizations, users
 from backend.app.main import app
+from backend.tests.conftest import ANA, bearer
 
 
 def test_a_new_database_is_seeded_on_start(tmp_path, monkeypatch):
-    monkeypatch.setenv("ACCOUNTABLE_DB", str(tmp_path / "new.db"))
-    with TestClient(app, base_url="http://localhost") as c:
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'new.db'}")
+    token = sign_test_token(ANA)
+    with TestClient(app, base_url="http://localhost", headers=bearer(token)) as c:
         assert len(c.get("/api/organizations").json()) >= 12
 
 
 def test_sample_data_has_every_case(tmp_path):
-    engine = make_engine(tmp_path / "s.db")
+    engine = make_engine(f"sqlite:///{tmp_path / 's.db'}")
     with engine.connect() as conn:
         orgs = conn.execute(select(organizations)).mappings().all()
         assert len(orgs) >= 12 and len({o["industry"] for o in orgs}) >= 6
@@ -49,7 +53,7 @@ def test_seed_asks_first_and_does_nothing_without_yes(db_file, monkeypatch, caps
     monkeypatch.setattr("builtins.input", lambda _prompt: "n")
     assert seed.main([]) == 0
     assert "Nothing changed" in capsys.readouterr().out
-    with make_engine(db_file).connect() as conn:
+    with make_engine(f"sqlite:///{db_file}").connect() as conn:
         assert conn.execute(select(func.count()).select_from(organizations)).scalar() == 0
 
 
@@ -66,3 +70,31 @@ def test_seed_with_y_or_yes_replaces_all_data(db_file, monkeypatch, api):
     )
     assert seed.main(["--yes"]) == 0
     assert "Mine again" not in [o["name"] for o in api.get("organizations")]
+
+
+def test_the_prompt_names_the_database(db_file, monkeypatch):
+    prompts = []
+    monkeypatch.setattr("builtins.input", lambda prompt: prompts.append(prompt) or "n")
+    seed.main([])
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@db.example.test:5432/postgres")
+    monkeypatch.delenv("ACCOUNTABLE_TEST_SIGN_IN")
+    seed.main([])
+    assert prompts == [
+        "This deletes all data in test.db and restores the sample data. Continue? (y/N) ",
+        "This deletes all data in db.example.test and restores the sample data. Continue? (y/N) ",
+    ]
+
+
+def test_a_reseed_keeps_the_people(api, db_file):
+    api.org("Mine")
+    seed.main(["--yes"])
+    with make_engine(f"sqlite:///{db_file}").connect() as conn:
+        assert conn.execute(select(users.c.id)).scalars().all() == ["user-ana"]
+
+
+def test_seed_refuses_a_real_database_with_test_sign_in(monkeypatch):
+    monkeypatch.setenv("ACCOUNTABLE_TEST_SIGN_IN", "1")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@db.example.test:5432/postgres")
+    monkeypatch.setattr("builtins.input", lambda _prompt: pytest.fail("asked"))
+    with pytest.raises(SystemExit, match="SQLite"):
+        seed.main(["--yes"])

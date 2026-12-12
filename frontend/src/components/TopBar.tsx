@@ -1,18 +1,10 @@
-import {
-  Building2,
-  Columns3,
-  DollarSign,
-  LayoutDashboard,
-  Moon,
-  Plus,
-  Sun,
-  Users,
-} from 'lucide-react'
+import { Building2, Columns3, DollarSign, LayoutDashboard, Plus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router'
 import { DealForm } from '../forms/DealForm'
-import { applyMode, readMode, saveMode, type Mode } from '../mode'
 import { RecordDialog } from './RecordDialog'
+import { SearchBox } from './SearchBox'
+import { UserMenu } from './UserMenu'
 
 const SECTIONS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -25,13 +17,6 @@ const SECTIONS = [
 export function TopBar() {
   const [adding, setAdding] = useState(false)
   const navigate = useNavigate()
-  const [mode, setMode] = useState<Mode>(readMode)
-  const toggleMode = () => {
-    const next = mode === 'dark' ? 'light' : 'dark'
-    saveMode(next)
-    applyMode(next)
-    setMode(next)
-  }
   return (
     <header className="topbar">
       <Link to="/" className="wordmark" aria-label="Accountable, dashboard">
@@ -46,18 +31,12 @@ export function TopBar() {
           </NavLink>
         ))}
       </nav>
+      <SearchBox />
       <div className="topbar-right">
         <button type="button" className="btn primary" onClick={() => setAdding(true)}>
           <Plus size={16} aria-hidden /> Add deal
         </button>
-        <button
-          type="button"
-          className="btn icon"
-          aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          onClick={toggleMode}
-        >
-          {mode === 'dark' ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}
-        </button>
+        <UserMenu />
       </div>
       <RecordDialog open={adding} onOpenChange={setAdding} title="Add deal">
         <DealForm

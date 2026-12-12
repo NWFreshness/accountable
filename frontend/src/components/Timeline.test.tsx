@@ -19,6 +19,8 @@ const activity = (id: number, more: Partial<Activity> = {}): Activity => ({
   deal_id: null,
   contact_name: 'Ada Price',
   deal_name: null,
+  created_by: 'Ana Ruiz',
+  updated_by: 'Ana Ruiz',
   ...more,
 })
 
@@ -35,7 +37,7 @@ describe('Timeline', () => {
       <Timeline
         entries={[
           activity(1, { deal_id: 3, deal_name: 'Big deal' }),
-          activity(2, { type: 'stage_change', description: 'Moved to Won' }),
+          activity(2, { type: 'stage_change', description: 'Moved to Won', created_by: null }),
         ]}
         link={{ contact_id: 2 }}
         showDeal
@@ -47,8 +49,10 @@ describe('Timeline', () => {
       'href',
       '/deals/3',
     )
+    expect(within(first).getByText('· Ana Ruiz')).toBeInTheDocument()
     // A stage change is a record of the pipeline, so it cannot be edited or deleted.
     expect(within(second).queryByRole('button')).not.toBeInTheDocument()
+    expect(within(second).getByText('· Sample data')).toBeInTheDocument()
   })
 
   it('ticks off a follow-up, showing it done while it saves', async () => {

@@ -253,9 +253,79 @@ main {
 .btn.plain:hover {
   background: var(--tint);
 }
-/* Square icon-only button, same height as a text button (the light/dark toggle) */
-.btn.icon {
-  padding: 10px;
+/* User menu (accounts.md Design) */
+.user-button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.user-button:hover {
+  background: var(--field-line);
+}
+.user-button:focus-visible {
+  outline: 2px solid var(--cerulean);
+  outline-offset: 2px;
+}
+.user-menu {
+  z-index: 30;
+  width: 240px;
+  padding: 6px;
+  background: var(--panel);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lift);
+}
+.user-menu-head {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+}
+.user-menu-head strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.user-menu-head span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.user-menu-label {
+  padding: 8px 10px 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.user-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--ink);
+  cursor: pointer;
+  outline: 0;
+}
+.user-menu-item[data-highlighted] {
+  background: var(--tint);
+}
+.user-menu-item > span:last-child {
+  margin-left: auto;
+  display: flex;
+  color: var(--green-text);
+}
+.user-menu [role='separator'] {
+  height: 1px;
+  margin: 6px 0;
+  background: var(--line);
 }
 .btn:disabled {
   opacity: 0.6;
@@ -348,6 +418,73 @@ main {
   font-size: 12px;
   margin-left: 6px;
   opacity: 0.8;
+}
+
+/* Search in the top bar (search.md Design). DataTable's filter box also uses .search, hence .topbar */
+.topbar .search {
+  position: relative;
+  width: 240px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1.5px solid var(--field-line);
+  border-radius: 8px;
+  box-shadow: none;
+}
+.topbar .search:focus-within {
+  outline: 0;
+  border-color: var(--cerulean);
+}
+.search-list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 400px;
+  padding: 6px;
+  background: var(--panel);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lift);
+}
+.search-group > :first-child:not(.search-option) {
+  padding: 8px 10px 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.search-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.search-option svg {
+  flex: none;
+  color: var(--muted);
+}
+.search-option small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.search-option[aria-selected='true'] {
+  background: var(--tint);
+}
+.search-option .badge {
+  margin-left: auto;
+}
+.search-note {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 10px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 /* Tables */
@@ -537,6 +674,36 @@ tr:focus-within .row-actions {
 .form-error {
   color: var(--raspberry-text);
   font-weight: 500;
+}
+
+/* Sign-in screen (accounts.md Design) */
+.signin {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+}
+.signin-panel {
+  width: 400px;
+  padding: 32px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.signin-panel h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+}
+.signin-panel .btn {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Who added and last changed a record (accounts.md Design) */
+.added-by {
+  font-size: 13px;
+  color: var(--muted);
 }
 
 /* Record pages */

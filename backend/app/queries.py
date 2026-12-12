@@ -3,11 +3,11 @@
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
-from sqlalchemy import Table, case, or_, select
+from sqlalchemy import Select, Table, case, func, or_, select
 from sqlalchemy.engine import Connection, Engine
 
 from . import rules
-from .db import activities, contacts, deals, organizations
+from .db import activities, contacts, deals, organizations, users
 
 SINGULAR = {
     "organizations": "organization",
@@ -31,6 +31,31 @@ def get_or_404(conn: Connection, table: Table, id: int) -> dict:
     return dict(row)
 
 
+def person_name(alias):
+    """How a person is shown: their name, or their email when they have none (decision 22)."""
+    return func.coalesce(alias.c.name, alias.c.email)
+
+
+def with_people(q: Select, table: Table) -> Select:
+    """The select with the table's `created_by` and `updated_by` as names instead of user ids."""
+    added, changed = users.alias("added"), users.alias("changed")
+    ids = {table.c.created_by, table.c.updated_by}
+    return (
+        q.with_only_columns(
+            *(c for c in q.selected_columns if not any(c.shares_lineage(i) for i in ids)),
+            person_name(added).label("created_by"),
+            person_name(changed).label("updated_by"),
+        )
+        .outerjoin(added, table.c.created_by == added.c.id)
+        .outerjoin(changed, table.c.updated_by == changed.c.id)
+    )
+
+
+def changed(row: dict, values: dict) -> dict:
+    """Only the values that differ from the row, so a save that alters nothing changes nobody."""
+    return {k: v for k, v in values.items() if row[k] != v}
+
+
 def check_links(conn: Connection, values: dict) -> None:
     """A link to a record that does not exist is a client error, not a database crash."""
     for field, table in (
@@ -49,23 +74,22 @@ def check_links(conn: Connection, values: dict) -> None:
 
 
 def deal_rows(conn: Connection, *where) -> list[dict]:
-    q = (
+    q = with_people(
         select(
             deals,
             organizations.c.name.label("organization_name"),
             contacts.c.name.label("contact_name"),
-        )
-        .select_from(
+        ).select_from(
             deals.outerjoin(organizations, deals.c.organization_id == organizations.c.id).outerjoin(
                 contacts, deals.c.contact_id == contacts.c.id
             )
-        )
-        .where(*where)
-        .order_by(
-            case({s: i for i, s in enumerate(rules.STAGES)}, value=deals.c.stage),
-            deals.c.position,
-            deals.c.id,
-        )
+        ),
+        deals,
+    )
+    q = q.where(*where).order_by(
+        case({s: i for i, s in enumerate(rules.STAGES)}, value=deals.c.stage),
+        deals.c.position,
+        deals.c.id,
     )
     out = []
     for row in conn.execute(q).mappings():
@@ -85,18 +109,20 @@ def deal_row(conn: Connection, id: int) -> dict:
 
 def timeline(conn: Connection, *where, limit: int | None = None) -> list[dict]:
     """Timeline entries, newest first, with the names of the contact or deal they belong to."""
-    q = (
+    q = with_people(
         select(
             activities,
             contacts.c.name.label("contact_name"),
             deals.c.name.label("deal_name"),
-        )
-        .select_from(
+        ).select_from(
             activities.outerjoin(contacts, activities.c.contact_id == contacts.c.id).outerjoin(
                 deals, activities.c.deal_id == deals.c.id
             )
-        )
-        .where(*where)
+        ),
+        activities,
+    )
+    q = (
+        q.where(*where)
         .order_by(activities.c.happened_at.desc(), activities.c.id.desc())
         .limit(limit)
     )

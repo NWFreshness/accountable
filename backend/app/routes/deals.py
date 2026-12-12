@@ -2,9 +2,10 @@ from fastapi import APIRouter
 from sqlalchemy import delete, func, insert, select, update
 
 from .. import rules
+from ..auth import Me
 from ..db import activities, deals
 from ..models import DealIn, DealPatch, Move
-from ..queries import Eng, check_links, deal_row, deal_rows, get_or_404, timeline
+from ..queries import Eng, changed, check_links, deal_row, deal_rows, get_or_404, timeline
 
 router = APIRouter(prefix="/deals", tags=["deals"])
 
@@ -16,7 +17,7 @@ def list_deals(engine: Eng):
 
 
 @router.post("", status_code=201)
-def create_deal(body: DealIn, engine: Eng):
+def create_deal(body: DealIn, engine: Eng, me: Me):
     with engine.begin() as conn:
         values = body.values()
         values.setdefault("stage", "New")
@@ -26,9 +27,11 @@ def create_deal(body: DealIn, engine: Eng):
         # A deal created as Won or Lost follows the same rules as one moved there.
         values["close_date"] = rules.closing_date(values["stage"], values.get("close_date"))
         if values["stage"] == "Won":
-            rules.make_customer(conn, values.get("contact_id"))
+            rules.make_customer(conn, values.get("contact_id"), me.id)
         values["position"] = rules.next_position(conn, values["stage"])
-        id = conn.execute(insert(deals).values(**values)).lastrowid
+        id = conn.execute(
+            insert(deals).values(**values, created_by=me.id, updated_by=me.id)
+        ).lastrowid
         return deal_row(conn, id)
 
 
@@ -41,7 +44,7 @@ def get_deal(id: int, engine: Eng):
 
 
 @router.patch("/{id}")
-def update_deal(id: int, body: DealPatch, engine: Eng):
+def update_deal(id: int, body: DealPatch, engine: Eng, me: Me):
     with engine.begin() as conn:
         deal = get_or_404(conn, deals, id)
         values = body.values()
@@ -56,6 +59,7 @@ def update_deal(id: int, body: DealPatch, engine: Eng):
                     values.get("probability"),
                     values.get("close_date", deal["close_date"]),
                     values.get("contact_id", deal["contact_id"]),
+                    me.id,
                 )
             )
             values["position"] = rules.next_position(conn, new_stage)
@@ -68,20 +72,20 @@ def update_deal(id: int, body: DealPatch, engine: Eng):
                 and values.get("contact_id", deal["contact_id"]) != deal["contact_id"]
             ):
                 # A won deal's new main contact is a customer too, as if the deal were won with them.
-                rules.make_customer(conn, values["contact_id"])
-        if values:
-            conn.execute(update(deals).where(deals.c.id == id).values(**values))
+                rules.make_customer(conn, values["contact_id"], me.id)
+        if values := changed(deal, values):
+            conn.execute(update(deals).where(deals.c.id == id).values(**values, updated_by=me.id))
         return deal_row(conn, id)
 
 
 @router.post("/{id}/move")
-def move_deal(id: int, body: Move, engine: Eng):
+def move_deal(id: int, body: Move, engine: Eng, me: Me):
     """Put a deal at an index in a pipeline column, and renumber the columns it left and joined."""
     with engine.begin() as conn:
         deal = get_or_404(conn, deals, id)
         if body.stage != deal["stage"]:
             changes = rules.stage_change(
-                conn, deal, body.stage, None, deal["close_date"], deal["contact_id"]
+                conn, deal, body.stage, None, deal["close_date"], deal["contact_id"], me.id
             )
             conn.execute(update(deals).where(deals.c.id == id).values(**changes))
             _renumber(conn, deal["stage"], [])
@@ -95,6 +99,7 @@ def move_deal(id: int, body: Move, engine: Eng):
         ]
         column.insert(min(body.index, len(column)), id)
         _renumber(conn, body.stage, column)
+        conn.execute(update(deals).where(deals.c.id == id).values(updated_by=me.id))
         return deal_rows(conn, deals.c.stage.in_({deal["stage"], body.stage}))
 
 

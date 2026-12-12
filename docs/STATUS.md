@@ -1,6 +1,6 @@
 # Status
 
-The MVP in `docs/changes/mvp/intent.md` is built, following `docs/changes/mvp/plan.md`. Dark mode (`docs/changes/dark-mode/`) is built, following its plan. `docs/spec.md` describes the product as it stands. All automated tests pass. Success criterion 8, a person using it end to end in a real browser, is still to do (see "Still to do").
+The MVP in `docs/changes/mvp/intent.md` is built, following `docs/changes/mvp/plan.md`. Dark mode (`docs/changes/dark-mode/`) is built, following its plan. Sign-in, search and the user menu (`docs/changes/multi-user/`) are built, following its plan, apart from the steps only a person can do (see "Still to do"). `docs/spec.md` describes the product as it stands. All automated tests pass. Success criterion 8, a person using it end to end in a real browser, is still to do (see "Still to do").
 
 ## How to run it
 
@@ -12,32 +12,44 @@ You need, once per computer:
 
 Then, in this folder:
 
+1. Copy `.env.example` to `.env` and fill in the three settings from Supabase's dashboard: `DATABASE_URL` (the session pooler connection string), `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. `.env.example` says where each one is. `.env` is never committed.
+2. In Supabase, check the project uses JWT signing keys (Settings, JWT Keys), and add the team's people under Authentication. There is no sign-up page.
+
 | Command | What it does |
 |---|---|
 | `npm install` | Once, and after pulling changes: installs everything, Python packages included |
-| `npm run dev` | Starts Accountable and opens it in the browser at http://localhost:5173. Stop it with Ctrl+C |
-| `npm run seed` | Deletes all data and restores the sample data, after asking. `npm run seed -- --yes` skips the question |
-| `npm test` | Runs every test: backend (pytest), frontend (type check and Vitest) and end to end (Playwright in Chrome) |
+| `npm run dev` | Starts Accountable against Supabase and opens it at http://localhost:5173. Needs `.env` and an internet connection. On first start it creates the tables in Supabase and adds the sample data. Stop it with Ctrl+C |
+| `npm run dev:test` | The same, but with test sign-in on a local file, `data/dev-test.db`: no `.env`, no internet. Sign in as `ana@example.test` or `ben@example.test` with `test-password`. ui-check uses this |
+| `npm run build` then `npm start` | Builds the frontend and serves it with the API on one port, http://localhost:8000, the way Render runs it |
+| `npm run seed` | Deletes all data in the `.env` database and restores the sample data, after asking; the question names the database host. `npm run seed -- --yes` skips the question. Never use `--yes` against Supabase once the team uses it |
+| `npm test` | Runs every test: backend (pytest), frontend (type check and Vitest) and end to end (Playwright in Chrome). Never reads `.env` or reaches Supabase |
 
-The data lives in `data/accountable.db`. It is created with the sample data the first time Accountable starts. The tests use their own database, `data/e2e-test.db`, and their own ports (8011 and 5181), so they can run while `npm run dev` is running.
+The tests use their own SQLite databases (`data/e2e-test.db` for the end-to-end tests) with test sign-in, and their own ports (8011 and 5181), so they can run while `npm run dev` is running.
+
+### Deploying to Render
+
+`render.yaml` describes one web service on the free plan. In Render, create a Blueprint from the repository, then enter `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `TZ` (the team's time zone, such as `America/New_York`). The service builds the frontend, runs the migrations when it starts, and answers at its onrender.com address. On the free plan it sleeps after 15 minutes, so the first visit after that waits about a minute.
 
 ## Where things are
 
-- `backend/app/`: FastAPI and SQLAlchemy Core. `rules.py` holds the business rules (stage probabilities, late, overdue, what a stage change does), `seed.py` the sample data and the reset command.
+- `backend/app/`: FastAPI and SQLAlchemy Core. `rules.py` holds the business rules (stage probabilities, late, overdue, what a stage change does), `seed.py` the sample data and the reset command, `auth.py` the token check and test sign-in, `settings.py` and `serve.py` the settings and the entry point, `migrations/` the numbered migrations.
 - `frontend/src/`: React app. `pages/` has one file per section (`records.tsx` holds the three record pages), `components/` the shared pieces, `pipeline.ts` the board's layout and totals.
 - `e2e/`: Playwright tests, one file per area. Each test starts from fresh sample data and fails on any browser console error or warning.
-- `.claude/agents/`: two Claude Code subagents, both on Sonnet. `reviewer` reviews a branch against `docs/REVIEW.md` and reports findings by severity; the hook `.claude/hooks/reviewer-read-only.sh` lets its Bash run only commands that read. `ui-check` opens each page of the running app in light and dark mode with the Playwright MCP server, saves screenshots in `.playwright-mcp/` (git ignores it), and reports anything broken or off-brand. Neither changes code. Claude Code loads new subagents only when a session starts.
+- `.claude/agents/`: Claude Code subagents, among these two, both on Sonnet. `reviewer` reviews a branch against `docs/REVIEW.md` and reports findings by severity; the hook `.claude/hooks/reviewer-read-only.sh` lets its Bash run only commands that read. `ui-check` signs in to `npm run dev:test` and opens each page in light and dark mode, plus the sign-in screen, the search and the user menu, with the Playwright MCP server, saves screenshots in `.playwright-mcp/` (git ignores it), and reports anything broken or off-brand. Neither changes code. Claude Code loads new subagents only when a session starts.
 
 ## Tests
 
-- Backend: 88 pytest tests covering every rule in the spec (R9–R15, R31, R33) and the reset command.
-- Frontend: Vitest tests for formats, badges, the light/dark mode store and toggle, the table, the delete wording, the activity form and the pipeline totals.
-- End to end: 45 Playwright tests, at least one per success criterion 1 to 6, and seven for dark mode (`e2e/mode.spec.ts`). `e2e/screenshots.spec.ts` saves the dark-mode screenshots and runs only with `SCREENSHOTS=1`.
+- Backend: 201 pytest tests covering every rule in the spec (R9–R15, R31, R33), the reset command, sign-in and the 401 sweep over every route (`test_auth.py`), settings, migrations, trusted hosts and serving the built frontend (`test_platform.py`), who added and changed (`test_who.py`) and search (`test_search.py`).
+- Frontend: 153 Vitest tests, including sign-in (`auth.test.ts`, `SignIn.test.tsx`, `App.test.tsx`), `AddedBy`, the search box, the theme store and the user menu.
+- End to end: 64 Playwright tests, including `auth.spec.ts`, `who.spec.ts`, `search.spec.ts` and `mode.spec.ts` (the theme through the user menu). `e2e/screenshots.spec.ts` saves the dark-mode screenshots and runs only with `SCREENSHOTS=1`.
 
 ## Choices made while building
 
 - The spec's 14 concerns were built as the spec decided them, for example the cumulative funnel and setting the close date to today when a deal is won or lost.
-- The top bar has no global search box, unlike mockup D. Each table has its own search box (R16), and a global search was not in the intent.
+- The MVP's top bar had no global search box; the multi-user change added one (R46). The tables keep their own search boxes (R16).
+- Multi-user: migration `002` turns on row level security on every table on Postgres, with no policies, so Supabase's REST API, reachable with the publishable key the browser holds, shows no rows. The backend connects as the tables' owner, so it is not affected. It was not in the plan.
+- Multi-user: the top-bar search's options take `tabIndex={-1}` and open on Enter if focused, to satisfy jsx-a11y; focus normally stays in the box (`aria-activedescendant`).
+- Multi-user: `useTheme` lives in `UserMenu`, as the plan says, so the sign-in screen gets the theme from the `index.html` script at load but does not follow a device change made while it is open.
 - The board's left and right arrow keys move a held card to the next column; up and down move it within the column.
 - Forms check required fields before sending, so a missing field never shows as a failed request in the console.
 - Vite 8 refuses a second dev server for the same folder, so the end-to-end tests start theirs with `--bypass-lock`.
@@ -47,6 +59,9 @@ The data lives in `data/accountable.db`. It is created with the sample data the 
 - Success criterion 8: someone uses every section and action in a real browser, the way a salesperson would, with the console open. The automated tests and screenshots checked by Claude are not a substitute.
 - Dark mode: a person walks every section, dialog and message in both modes in Chrome, by eye, with the console open (dark-mode plan, Phase 5). Claude checked screenshots of the main screens only, and the chart tooltip only in code.
 - Flaky test: the pipeline end-to-end test "a second drag made while the first move is saving is kept" (`e2e/pipeline.spec.ts`) failed once during the dark-mode build and passed on rerun. Its waits were already fixed once (third review pass). Find the race and fix it.
+- Multi-user, by a person: Phase 0 (Supabase JWT signing keys, two people, the display-name key in a real token), Phase 1 steps 3 to 5 (`npm run check` with `.env` renamed away and offline; `npm run dev` against Supabase, signing in as both people; `npm run build && npm start`; the Render deploy), and Phase 4 step 3 (every section by hand against Supabase, as each person, in Light, Dark and System). Claude ran `npm run check` only with `.env` present.
+- Multi-user: run ui-check from `npm run dev:test`. Not run yet.
+- Multi-user, unit test speed: each unit test runs under one second alone, but in the full parallel Vitest run the first test of `App.test.tsx` (3.3 s) and of `SearchBox.test.tsx` (1.1 s) pay for importing the app's modules. Backend tests are all under 0.1 s.
 - Not checked: Windows and macOS (only run on Linux), and screen widths below 1440 px.
 
 ## Review findings (2026-12-09)
@@ -139,3 +154,4 @@ Spec:
 - 2026-12-10: Dark mode built (`docs/changes/dark-mode/plan.md`). Every color in `theme.css` is now a token, with one `:root[data-mode='dark']` block for the dark values; badges, charts and pipeline headers read tokens instead of hex values. Light mode was checked pixel for pixel against screenshots taken before the change: identical apart from the new toggle. New tokens beyond the spec's table: `--on-brand`, `--on-deep`, `--shade-key`, `--axis` (now in the spec). Primary buttons and stage-change icons now set Midnight text explicitly, so it stays Midnight in dark mode. `src/mode.ts` stores the choice in `localStorage` (`accountable-mode`); an inline script in `index.html` applies it before the first paint. Sun/moon toggle in the top bar. Screenshots of the dashboard and pipeline in both modes in `docs/changes/dark-mode/`. `npm run check` passes (88 + 110 + 44). One run hit a failure in the pipeline test "a second drag made while the first move is saving is kept"; it then passed 38 times in a row and on the next full run, so it looks like a timing flake unrelated to this change.
 - 2026-12-11: CI now runs `npm run check:quick` instead of `npm run check`, so it leaves out the end-to-end tests; run `npm run check` locally for those. The `playwright-report/` upload step is gone, and `playwright.config.ts` no longer writes an HTML report when `CI` is set, as only that upload used it.
 - 2026-12-11: `docs/spec.md` split by product area. It keeps the problem, product summary and Out of scope, plus an index of the area files in `docs/specs/` (`platform`, `records`, `tables`, `record-pages`, `pipeline`, `dashboard`, `appearance`, `testing`). Each area file holds its own decisions, requirements and design, word for word; decision and requirement numbers are unchanged. AGENTS.md says to read `docs/spec.md` first, then only the area files a change touches, and to update every spec file a change affects in the same change. `docs/REVIEW.md`, `docs/STANDARDS.md` and the reviewer and ui-check agents point at the area files. No code changed.
+- 2026-12-11: Multi-user built (`docs/changes/multi-user/plan.md`), Phases 1 to 4 apart from the steps only a person can do. Sign-in through Supabase Auth (test sign-in for the tests and ui-check), Postgres on Supabase with numbered migrations, who added and last changed each record, the top-bar search (`GET /api/search`, `SearchBox`), the user menu with Light, Dark and System (replacing the toggle), `npm start` serving the built frontend, and `render.yaml`. `npm run check` passes (201 + 153 + 64).

@@ -22,6 +22,8 @@ const activity = (a: Partial<Activity>): Activity => ({
   deal_id: null,
   contact_name: null,
   deal_name: null,
+  created_by: null,
+  updated_by: null,
   ...a,
 })
 
@@ -82,7 +84,9 @@ const data: Data = {
       description: 'Talked to Ada',
       contact_id: 7,
       contact_name: 'Ada Price',
+      created_by: 'Ana Ruiz',
     }),
+    activity({ id: 22, description: 'Sample note' }),
   ],
 }
 
@@ -168,7 +172,7 @@ describe('Dashboard', () => {
     )
   })
 
-  it('shows recent activity linked to its record', async () => {
+  it('shows recent activity linked to its record, with who added it', async () => {
     mockFetch({ 'GET /dashboard': { body: data } })
     renderWithApp(<Dashboard />)
     const panel = await screen.findByRole('region', { name: 'Recent activity' })
@@ -177,6 +181,9 @@ describe('Dashboard', () => {
       'href',
       '/contacts/7',
     )
+    expect(within(row).getByText(/· Ana Ruiz$/)).toBeInTheDocument()
+    const sample = within(panel).getByText('Sample note').closest('tr')!
+    expect(within(sample).getByText(/· Sample data$/)).toBeInTheDocument()
   })
 
   it('says when there is nothing to follow up and nothing has happened', async () => {

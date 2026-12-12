@@ -1,17 +1,30 @@
 from fastapi import APIRouter
 from sqlalchemy import delete, func, insert, select, update
 
+from ..auth import Me
 from ..db import activities, contacts, deals, organizations
 from ..models import ContactIn, ContactPatch
-from ..queries import Eng, check_links, contact_timeline, deal_rows, get_or_404
+from ..queries import (
+    Eng,
+    changed,
+    check_links,
+    contact_timeline,
+    deal_rows,
+    get_or_404,
+    with_people,
+)
 
 router = APIRouter(prefix="/contacts", tags=["contacts"])
 
 
 def contact_rows(conn, *where) -> list[dict]:
     q = (
-        select(contacts, organizations.c.name.label("organization_name"))
-        .select_from(contacts.outerjoin(organizations))
+        with_people(
+            select(contacts, organizations.c.name.label("organization_name")).select_from(
+                contacts.outerjoin(organizations)
+            ),
+            contacts,
+        )
         .where(*where)
         .order_by(contacts.c.name)
     )
@@ -25,12 +38,14 @@ def list_contacts(engine: Eng):
 
 
 @router.post("", status_code=201)
-def create_contact(body: ContactIn, engine: Eng):
+def create_contact(body: ContactIn, engine: Eng, me: Me):
     with engine.begin() as conn:
         values = body.values()
         values.setdefault("status", "lead")
         check_links(conn, values)
-        id = conn.execute(insert(contacts).values(**values)).lastrowid
+        id = conn.execute(
+            insert(contacts).values(**values, created_by=me.id, updated_by=me.id)
+        ).lastrowid
         return contact_rows(conn, contacts.c.id == id)[0]
 
 
@@ -45,13 +60,14 @@ def get_contact(id: int, engine: Eng):
 
 
 @router.patch("/{id}")
-def update_contact(id: int, body: ContactPatch, engine: Eng):
+def update_contact(id: int, body: ContactPatch, engine: Eng, me: Me):
     with engine.begin() as conn:
-        get_or_404(conn, contacts, id)
-        values = body.values()
+        values = changed(get_or_404(conn, contacts, id), body.values())
         check_links(conn, values)
         if values:
-            conn.execute(update(contacts).where(contacts.c.id == id).values(**values))
+            conn.execute(
+                update(contacts).where(contacts.c.id == id).values(**values, updated_by=me.id)
+            )
         return contact_rows(conn, contacts.c.id == id)[0]
 
 

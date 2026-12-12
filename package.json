@@ -6,8 +6,11 @@
   ],
   "scripts": {
     "postinstall": "uv sync && lefthook install",
-    "dev": "concurrently -k -n api,web -c cyan,green \"uv run uvicorn backend.app.main:app --port 8000\" \"npm -w frontend run dev -- --open\"",
-    "seed": "uv run python -m backend.app.seed",
+    "dev": "concurrently -k -n api,web -c cyan,green \"uv run python -m backend.app.serve\" \"npm -w frontend run dev -- --open\"",
+    "dev:test": "concurrently -k -n api,web -c cyan,green \"uv run python -m backend.app.serve --test\" \"npm -w frontend run dev -- --open\"",
+    "build": "npm -w frontend run build",
+    "start": "uv run python -m backend.app.serve",
+    "seed": "node -e \"require('fs').existsSync('.env') || (console.error('No .env file. Copy .env.example to .env and fill it in.'), process.exit(1))\" && uv run --env-file .env python -m backend.app.seed",
     "test": "npm run test:api && npm run test:web && npm run test:e2e",
     "test:api": "uv run pytest -q --cov --cov-report=term",
     "test:web": "npm -w frontend run test",

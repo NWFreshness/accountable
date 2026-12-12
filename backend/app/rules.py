@@ -44,11 +44,12 @@ def stage_change(
     sent_probability: int | None,
     close_date: date | None,
     contact_id: int | None,
+    person_id: str,
 ) -> dict:
     """Side effects of moving a deal to another stage. Returns the column values to update.
 
     deal is the row before the change; close_date and contact_id are the values after the
-    rest of the same edit is applied.
+    rest of the same edit is applied. person_id made the change, so the side effects are theirs.
     """
     changes = {"stage": new_stage}
     # A probability sent with the stage change, and different from the current one, was set by hand.
@@ -65,10 +66,12 @@ def stage_change(
             happened_at=now(),
             done=False,
             deal_id=deal["id"],
+            created_by=person_id,
+            updated_by=person_id,
         )
     )
     if new_stage == "Won":
-        make_customer(conn, contact_id)
+        make_customer(conn, contact_id, person_id)
     return changes
 
 
@@ -79,6 +82,11 @@ def closing_date(stage: str, close_date: date | None) -> date | None:
     return close_date
 
 
-def make_customer(conn: Connection, contact_id: int | None) -> None:
+def make_customer(conn: Connection, contact_id: int | None, person_id: str) -> None:
+    # A contact already a customer is not changed, so who last changed it stays.
     if contact_id is not None:
-        conn.execute(update(contacts).where(contacts.c.id == contact_id).values(status="customer"))
+        conn.execute(
+            update(contacts)
+            .where(contacts.c.id == contact_id, contacts.c.status != "customer")
+            .values(status="customer", updated_by=person_id)
+        )

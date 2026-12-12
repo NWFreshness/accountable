@@ -22,6 +22,8 @@ const contact = (
   job_title: null,
   organization_id: null,
   organization_name: null,
+  created_by: null,
+  updated_by: null,
   ...more,
 })
 

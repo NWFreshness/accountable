@@ -13,6 +13,7 @@ import {
   YAxis,
 } from 'recharts'
 import { api, type Activity, type Dashboard as Data } from '../api'
+import { who } from '../components/AddedBy'
 import { STAGE_COLOR } from '../components/Badges'
 import { ACTIVITY_ICON, useToggleDone } from '../components/Timeline'
 import { daysLate, dueLabel, money, parseDate, plural, relativeTime, shortMoney } from '../format'
@@ -357,7 +358,9 @@ function RecentActivity({ items }: { items: Activity[] }) {
                   </td>
                   <td>{a.description}</td>
                   <td>{recordLink(a)}</td>
-                  <td className="r muted">{relativeTime(a.happened_at)}</td>
+                  <td className="r muted">
+                    {relativeTime(a.happened_at)} · {who(a.created_by)}
+                  </td>
                 </tr>
               )
             })}

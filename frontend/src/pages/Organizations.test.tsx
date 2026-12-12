@@ -17,6 +17,8 @@ const acme: Organization = {
   contact_count: 2,
   open_deal_count: 1,
   open_value: 48000,
+  created_by: null,
+  updated_by: null,
 }
 
 function renderPage() {

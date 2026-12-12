@@ -37,6 +37,8 @@ const deal: Deal = {
   contact_name: 'Ada Price',
   expected_revenue: 28800,
   late: true,
+  created_by: 'Ana Ruiz',
+  updated_by: 'Ben Ode',
 }
 
 const note: Activity = {
@@ -51,6 +53,8 @@ const note: Activity = {
   deal_id: 4,
   contact_name: 'Ada Price',
   deal_name: 'Acme renewal',
+  created_by: 'Ana Ruiz',
+  updated_by: 'Ana Ruiz',
 }
 
 describe('DealPage', () => {
@@ -72,6 +76,8 @@ describe('DealPage', () => {
     )
     expect(screen.getByRole('link', { name: 'Ada Price' })).toHaveAttribute('href', '/contacts/7')
     expect(screen.getByText('Sent the proposal')).toBeInTheDocument()
+    expect(screen.getByText('Added by Ana Ruiz · Last changed by Ben Ode')).toBeInTheDocument()
+    expect(screen.getByText('· Ana Ruiz')).toBeInTheDocument()
   })
 
   it('says "Not set" for empty facts', async () => {
@@ -140,6 +146,8 @@ describe('ContactPage', () => {
     status: 'customer',
     organization_id: 2,
     organization_name: 'Acme Ltd',
+    created_by: null,
+    updated_by: null,
     deals: [deal],
     timeline: [note],
   }
@@ -164,6 +172,10 @@ describe('ContactPage', () => {
     )
     expect(within(deals).getByText('$48,000')).toBeInTheDocument()
     expect(screen.getByText('Sent the proposal')).toBeInTheDocument()
+    expect(
+      screen.getByText('Added by Sample data · Last changed by Sample data'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('· Ana Ruiz')).toBeInTheDocument()
   })
 
   it('says when the contact is main contact on no deals', async () => {
@@ -203,9 +215,13 @@ describe('OrganizationPage', () => {
         status: 'customer',
         organization_id: 2,
         organization_name: 'Acme Ltd',
+        created_by: null,
+        updated_by: null,
       },
     ],
     deals: [deal],
+    created_by: 'Ana Ruiz',
+    updated_by: 'ben@example.test',
   }
 
   it('shows the organization with a link to its website', async () => {
@@ -218,6 +234,9 @@ describe('OrganizationPage', () => {
       'https://acme.test',
     )
     expect(screen.getByText('Not set')).toBeInTheDocument()
+    expect(
+      screen.getByText('Added by Ana Ruiz · Last changed by ben@example.test'),
+    ).toBeInTheDocument()
   })
 
   it('keeps a website that already has its scheme', async () => {

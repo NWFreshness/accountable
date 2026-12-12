@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { api, type Activity } from '../api'
 import { formatDate, formatDateTime } from '../format'
 import { ActivityForm } from './ActivityForm'
+import { who } from './AddedBy'
 import { OverdueTag } from './Badges'
 import { ConfirmDelete } from './ConfirmDelete'
 import { RecordDialog } from './RecordDialog'
@@ -65,6 +66,7 @@ export function Timeline({ entries, link, showDeal }: Props) {
                 <div>{a.description}</div>
                 <div className="meta">
                   <span>{formatDateTime(a.happened_at)}</span>
+                  <span>· {who(a.created_by)}</span>
                   {showDeal && a.deal_id && <Link to={`/deals/${a.deal_id}`}>{a.deal_name}</Link>}
                   {a.follow_up_date && (
                     <label className={`follow${a.overdue ? ' overdue' : ''}`}>

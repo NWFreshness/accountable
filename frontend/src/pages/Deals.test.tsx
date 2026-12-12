@@ -22,6 +22,8 @@ const deal: Deal = {
   contact_name: 'Ada Price',
   expected_revenue: 12000,
   late: true,
+  created_by: null,
+  updated_by: null,
 }
 const orgs = [{ id: 5, name: 'Acme' }]
 const contacts = [
