@@ -3,17 +3,17 @@
 Skipped unless ACCOUNTABLE_TEST_POSTGRES_URL names a throwaway Postgres on this computer, such as
 `docker run --rm -d -p 127.0.0.1:55432:5432 -e POSTGRES_PASSWORD=pw postgres:17` with
 `ACCOUNTABLE_TEST_POSTGRES_URL=postgresql://postgres:pw@localhost:55432/postgres`.
-The test empties that database first.
+The test empties that database first, so it refuses one holding other tables.
 """
 
 import os
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, func, make_url, select, text
+from sqlalchemy import create_engine, func, inspect, make_url, select, text
 
 from backend.app import seed
-from backend.app.db import deals, make_engine, users
+from backend.app.db import deals, make_engine, metadata, users
 from backend.app.main import app
 from backend.tests.conftest import ANA, bearer
 
@@ -29,6 +29,9 @@ def postgres(monkeypatch):
     assert url.host in ("localhost", "127.0.0.1"), "ACCOUNTABLE_TEST_POSTGRES_URL must be local"
     engine = create_engine(url)
     with engine.begin() as conn:
+        # Another project's Postgres can be local too, so refuse one holding tables not ours.
+        others = set(inspect(conn).get_table_names()) - set(metadata.tables) - {"schema_migrations"}
+        assert not others, f"ACCOUNTABLE_TEST_POSTGRES_URL holds other tables: {sorted(others)}"
         conn.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
     engine.dispose()
     monkeypatch.setenv("DATABASE_URL", URL)

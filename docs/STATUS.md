@@ -39,7 +39,7 @@ The tests use their own SQLite databases (`data/e2e-test.db` for the end-to-end 
 
 ## Tests
 
-- Backend: 206 pytest tests (205 run by `npm test`) covering every rule in the spec (R9–R15, R31, R33), the reset command, sign-in and the 401 sweep over every route (`test_auth.py`), settings, migrations, trusted hosts and serving the built frontend (`test_platform.py`), who added and changed (`test_who.py`) and search (`test_search.py`). `test_postgres.py` runs the app on a real Postgres, and only when `ACCOUNTABLE_TEST_POSTGRES_URL` names a throwaway local one, for example after `docker run --rm -d -p 127.0.0.1:55432:5432 -e POSTGRES_PASSWORD=pw postgres:17`, run `ACCOUNTABLE_TEST_POSTGRES_URL=postgresql://postgres:pw@127.0.0.1:55432/postgres npm run test:api`. It empties that database and refuses any host but this computer. `npm test` skips it.
+- Backend: 206 pytest tests (205 run by `npm test`) covering every rule in the spec (R9–R15, R31, R33), the reset command, sign-in and the 401 sweep over every route (`test_auth.py`), settings, migrations, trusted hosts and serving the built frontend (`test_platform.py`), who added and changed (`test_who.py`) and search (`test_search.py`). `test_postgres.py` runs the app on a real Postgres, and only when `ACCOUNTABLE_TEST_POSTGRES_URL` names a throwaway local one, for example after `docker run --rm -d -p 127.0.0.1:55432:5432 -e POSTGRES_PASSWORD=pw postgres:17`, run `ACCOUNTABLE_TEST_POSTGRES_URL=postgresql://postgres:pw@127.0.0.1:55432/postgres npm run test:api`. It empties that database, so it refuses any host but this computer and any database holding tables that are not Accountable's. Pick a free port: another project may already use 55432. `npm test` skips it.
 - Frontend: 153 Vitest tests, including sign-in (`auth.test.ts`, `SignIn.test.tsx`, `App.test.tsx`), `AddedBy`, the search box, the theme store and the user menu.
 - End to end: 64 Playwright tests, including `auth.spec.ts`, `who.spec.ts`, `search.spec.ts` and `mode.spec.ts` (the theme through the user menu). `e2e/screenshots.spec.ts` saves the dark-mode screenshots and runs only with `SCREENSHOTS=1`.
 
@@ -60,7 +60,6 @@ The tests use their own SQLite databases (`data/e2e-test.db` for the end-to-end 
 - Success criterion 8: someone uses every section and action in a real browser, the way a salesperson would, with the console open. The automated tests and screenshots checked by Claude are not a substitute.
 - Dark mode: a person walks every section, dialog and message in both modes in Chrome, by eye, with the console open (dark-mode plan, Phase 5). Claude checked screenshots of the main screens only, and the chart tooltip only in code.
 - Multi-user, by a person: Phase 0 (Supabase JWT signing keys, "Allow new users to sign up" turned off, `ALLOWED_EMAILS` in `.env` and Render, two people, the display-name key in a real token), Phase 1 steps 3 to 5 (`npm run check` with `.env` renamed away and offline; `npm run dev` against Supabase, signing in as both people; `npm run build && npm start`; the Render deploy), and Phase 4 step 3 (every section by hand against Supabase, as each person, in Light, Dark and System). Claude ran `npm run check` only with `.env` present.
-- Multi-user: run ui-check from `npm run dev:test`. Not run yet.
 - Multi-user, unit test speed: each unit test runs under one second alone, but in the full parallel Vitest run the first test of `App.test.tsx` (3.3 s) and of `SearchBox.test.tsx` (1.1 s) pay for importing the app's modules. Backend tests are all under 0.1 s.
 - Not checked: Windows and macOS (only run on Linux), and screen widths below 1440 px.
 
@@ -129,6 +128,33 @@ Spec:
 
 2. The spec's Testing section does not mention the mode store and toggle Vitest tests, or the no-flash, keyboard, bad-value and record-page end-to-end tests. [Fixed: the Testing section lists them.]
 
+## Review findings, multi-user (2026-12-14)
+
+Found by reviewing the `multi-user` branch against `main` with `docs/REVIEW.md`. What was done about each is in brackets.
+
+Security:
+
+1. Important. The backend let in any valid token from the Supabase project. Supabase accepts sign-ups through its Auth API with the publishable key, which the browser holds, unless the project turns them off, so a stranger could make an account and read and edit every record (decision 21). [Fixed: the token's email must be in the new `ALLOWED_EMAILS` setting, in any case, or the request gets 401. STATUS and Phase 0 say to turn off "Allow new users to sign up". Tests added.]
+
+Bugs:
+
+2. Important. The tests ran only on SQLite, so the Postgres path (psycopg, the `ON CONFLICT` upsert, the RLS migration, `returning`) had no test; `lastrowid` had already failed there. [Fixed: `test_postgres.py` runs the app, a create of each record, a move and the seed reset on a real local Postgres, when `ACCOUNTABLE_TEST_POSTGRES_URL` is set. `npm test` skips it.]
+3. Search reads every name in the three tables on each request (`search.py`); the code marks it as a shortcut. [Open: fine at this size.]
+
+Matches the spec:
+
+4. `move_deal` sets `updated_by` even when the deal is dropped back in the same stage and slot; R24 counts only a save that changes the record. [Open.]
+5. A record whose adder was removed from `users` shows "Sample data", which decision 22 keeps for seeded records (`AddedBy.tsx`). [Open.]
+
+Follows STANDARDS.md:
+
+6. `frontend/.vitest/json/output.json`, a generated test report, is tracked in git. [Open: `git rm --cached` it.]
+
+Found after the review:
+
+7. The first run of `test_postgres.py` reached another project's Postgres on port 55432, which only a wrong password kept from being emptied. The test's one guard was that the host is this computer. [Fixed: it also refuses a database holding tables that are not Accountable's. Checked against a database with another table: refused, table kept.]
+8. `npm start` failed for the person: `.env` had no `ALLOWED_EMAILS`, added by fix 1, and `frontend/dist` was not built. The course's Week 1 Day 5 instructions say to run `npm start` and don't mention either. [Explained to the person; STATUS "How to run it" covers both.]
+
 ## History
 
 - 2026-12-08: Intent clarified with the user (deletion rules, required fields, stage probabilities, timelines, Won makes contact a customer, 12-month dashboard charts, reset confirmation).
@@ -158,3 +184,4 @@ Spec:
 - 2026-12-11: Flaky pipeline end-to-end tests fixed. "A card dropped higher, lower, or in the middle of a column" failed in a full `npm run check` run and passed 8 times alone. Cause: the board is 3241 px tall in the 900 px test window. A drag near the window's edge makes dnd-kit scroll the page, and the scroll distance depends on timing. On a busy machine the page had scrolled away from the boxes the test measured, so the card dropped one slot off. The same cause explains the earlier flake in "a second drag made while the first move is saving is kept". `e2e/pipeline.spec.ts` now runs in a 1440 × 3400 window, so the page can't scroll. Before the fix, with every CPU core kept busy, 2 to 17 of 66 runs (the spec 6 times) failed. After the fix, 66 of 66 passed. No app code changed. `npm run check` passes (201 + 153 + 64). The unit test "routes a section URL to its page" (`App.test.tsx`) also timed out once at 5.6 s while a dev server ran, from the first import of the app's modules; that import now runs in a `beforeAll`.
 - 2026-12-14: Fixed the ui-check findings this change caused. The sign-in panel is centred in a narrow window: the app's 1024 px minimum width no longer applies on the sign-in screen, and its padding is even. "Added by … · Last changed by …" sits 8 px under the title and 20 px above the first panel. In timelines the time and the name share one span, so the "·" has a space on both sides. Checked in the browser at 765 × 690 and 1440 × 900. Not fixed, as this change didn't cause them: the dashboard chart labels "$31k" and "$60k" sit on the line, and pipeline cards in a row differ by a few px. `npm run check` passes (201 + 153 + 64), once a browser console log from another tab's Google sign-in was deleted from the git-ignored `.playwright-mcp/`; gitleaks scans that folder too.
 - 2026-12-14: Fixed seeding and record creation on Postgres. The seed and the four create routes read the new id from `lastrowid`, which psycopg's cursor doesn't have (`AttributeError: 'Cursor' object has no attribute 'lastrowid'`). So the first `npm run dev` against Supabase made the tables but no sample data, and adding any record would have failed. They now use `insert(...).returning(table.c.id)` with `.scalar_one()`, which works on SQLite and Postgres. `npm run seed -- --yes` then filled Supabase (16 organizations, 40 contacts, 42 deals, 190 activities). The README says to type `yes` at the seed prompt, but the code accepts only `y` (R4). `npm run check` passes (201 + 153 + 64).
+- 2026-12-14: Review fixes. The backend lets in only the emails in the new `ALLOWED_EMAILS` setting (`.env`, Render, `.env.example`, `render.yaml`), and STATUS says to turn off sign-up in Supabase. `test_postgres.py` runs the app on a real local Postgres when `ACCOUNTABLE_TEST_POSTGRES_URL` is set; it passed against `postgres:17` in Docker. Findings and what was done under "Review findings, multi-user". `npm run check` passes (205 + 153 + 64, with 1 backend test skipped).
