@@ -26,6 +26,16 @@ def fixed_today(monkeypatch):
 
 SUPABASE_URL = "https://project.supabase.test"  # .test never resolves, and the keys are local
 ANA = auth.TEST_PEOPLE["ana@example.test"]
+# The people the tests' Supabase-style tokens name; any other email is refused (decision 21).
+TEAM = (
+    "ana@example.test",
+    "Ben@Example.test",
+    "cher@example.test",
+    "a@example.test",
+    "b@example.test",
+    "ben.ode@example.test",
+    "ben_van-ode+crm@example.test",
+)
 SIGNING_KEY = ec.generate_private_key(ec.SECP256R1())
 JWKS = {
     "keys": [
@@ -48,6 +58,7 @@ def template_db(tmp_path_factory):
         mp.setenv("ACCOUNTABLE_TEST_SIGN_IN", "1")
         mp.setenv("SUPABASE_URL", SUPABASE_URL)
         mp.setenv("SUPABASE_PUBLISHABLE_KEY", "test-publishable-key")
+        mp.setenv("ALLOWED_EMAILS", ", ".join(TEAM))
         mp.delenv("RENDER_EXTERNAL_HOSTNAME", raising=False)
         # The Supabase path reads its keys from this local set, never from the network.
         mp.setattr(jwt.PyJWKClient, "fetch_data", lambda _self: JWKS)

@@ -13,17 +13,23 @@ from backend.app.migrations import m001_initial, m002_row_level_security
 
 
 def env(monkeypatch, **values):
-    for name in ("DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"):
+    for name in ("DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "ALLOWED_EMAILS"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.delenv("ACCOUNTABLE_TEST_SIGN_IN", raising=False)
     for name, value in values.items():
         monkeypatch.setenv(name, value)
 
 
-SUPABASE = {"SUPABASE_URL": "https://x.supabase.test", "SUPABASE_PUBLISHABLE_KEY": "pk"}
+SUPABASE = {
+    "SUPABASE_URL": "https://x.supabase.test",
+    "SUPABASE_PUBLISHABLE_KEY": "pk",
+    "ALLOWED_EMAILS": " Ana@Example.test ,ben@example.test,",
+}
 
 
-@pytest.mark.parametrize("missing", ["DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"])
+@pytest.mark.parametrize(
+    "missing", ["DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "ALLOWED_EMAILS"]
+)
 def test_a_missing_setting_stops_with_its_name(monkeypatch, missing):
     values = {"DATABASE_URL": "postgresql://h/db", **SUPABASE}
     del values[missing]
@@ -47,6 +53,7 @@ def test_supabase_settings_are_read(monkeypatch):
         "pk",
         False,
     )
+    assert s.allowed_emails == {"ana@example.test", "ben@example.test"}
 
 
 def test_test_sign_in_refuses_a_database_that_is_not_sqlite(monkeypatch):

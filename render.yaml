@@ -15,6 +15,9 @@ services:
         sync: false
       - key: SUPABASE_PUBLISHABLE_KEY
         sync: false
+      # The team's emails, separated by commas. Nobody else gets in.
+      - key: ALLOWED_EMAILS
+        sync: false
       # The team's time zone, such as America/New_York. Without it "today" is UTC.
       - key: TZ
         sync: false

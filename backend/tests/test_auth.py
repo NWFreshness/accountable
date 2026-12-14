@@ -79,6 +79,21 @@ def test_a_bad_token_is_refused(anon_client, make_token, monkeypatch, kind):
     assert r.json() == {"detail": "Sign in required"}
 
 
+@pytest.mark.parametrize("email", ["stranger@example.test", "ana@example.test.evil"])
+def test_a_valid_token_for_someone_not_allowed_is_refused(anon_client, make_token, email):
+    token = make_token(sub="user-stranger", email=email)
+    r = anon_client.get("/api/organizations", headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 401
+    with app.state.engine.connect() as conn:
+        assert conn.execute(select(users)).first() is None
+
+
+def test_allowed_emails_ignore_case(anon_client, make_token):
+    token = make_token(sub="user-ben", email="BEN@example.TEST")
+    r = anon_client.get("/api/organizations", headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 200
+
+
 def test_a_token_without_bearer_is_refused(anon_client, make_token):
     r = anon_client.get("/api/organizations", headers={"Authorization": make_token()})
     assert r.status_code == 401

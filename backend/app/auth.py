@@ -75,7 +75,7 @@ def _claims(token: str, request: Request) -> dict:
         algorithms, issuer = ["ES256", "RS256"], f"{settings.supabase_url}/auth/v1"
     else:
         raise jwt.InvalidTokenError("no way to check this token")
-    return jwt.decode(
+    claims = jwt.decode(
         token,
         key,
         algorithms=algorithms,
@@ -83,6 +83,13 @@ def _claims(token: str, request: Request) -> dict:
         issuer=issuer,
         options={"require": REQUIRED},
     )
+    # Supabase may let strangers sign up, so a valid token is not enough (decision 21).
+    email = claims["email"]
+    if issuer != TEST_ISSUER and not (
+        isinstance(email, str) and email.lower() in settings.allowed_emails
+    ):
+        raise jwt.InvalidTokenError("not on the team")
+    return claims
 
 
 def _person(claims: dict) -> Person:

@@ -12,8 +12,8 @@ You need, once per computer:
 
 Then, in this folder:
 
-1. Copy `.env.example` to `.env` and fill in the three settings from Supabase's dashboard: `DATABASE_URL` (the session pooler connection string), `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. `.env.example` says where each one is. `.env` is never committed.
-2. In Supabase, check the project uses JWT signing keys (Settings, JWT Keys), and add the team's people under Authentication. There is no sign-up page.
+1. Copy `.env.example` to `.env` and fill in the settings: from Supabase's dashboard `DATABASE_URL` (the session pooler connection string), `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, and in `ALLOWED_EMAILS` the team's emails, separated by commas. `.env.example` says where each one is. `.env` is never committed.
+2. In Supabase, check the project uses JWT signing keys (Settings, JWT Keys), turn off "Allow new users to sign up" (Authentication, Sign In / Providers), and add the team's people under Authentication. There is no sign-up page, but Supabase's Auth API accepts sign-ups with the publishable key unless that setting is off. `ALLOWED_EMAILS` keeps out anyone who signs up anyway.
 
 | Command | What it does |
 |---|---|
@@ -28,7 +28,7 @@ The tests use their own SQLite databases (`data/e2e-test.db` for the end-to-end 
 
 ### Deploying to Render
 
-`render.yaml` describes one web service on the free plan. In Render, create a Blueprint from the repository, then enter `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `TZ` (the team's time zone, such as `America/New_York`). The service builds the frontend, runs the migrations when it starts, and answers at its onrender.com address. On the free plan it sleeps after 15 minutes, so the first visit after that waits about a minute.
+`render.yaml` describes one web service on the free plan. In Render, create a Blueprint from the repository, then enter `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `ALLOWED_EMAILS` and `TZ` (the team's time zone, such as `America/New_York`). The service builds the frontend, runs the migrations when it starts, and answers at its onrender.com address. On the free plan it sleeps after 15 minutes, so the first visit after that waits about a minute.
 
 ## Where things are
 
@@ -39,7 +39,7 @@ The tests use their own SQLite databases (`data/e2e-test.db` for the end-to-end 
 
 ## Tests
 
-- Backend: 201 pytest tests covering every rule in the spec (R9–R15, R31, R33), the reset command, sign-in and the 401 sweep over every route (`test_auth.py`), settings, migrations, trusted hosts and serving the built frontend (`test_platform.py`), who added and changed (`test_who.py`) and search (`test_search.py`).
+- Backend: 206 pytest tests (205 run by `npm test`) covering every rule in the spec (R9–R15, R31, R33), the reset command, sign-in and the 401 sweep over every route (`test_auth.py`), settings, migrations, trusted hosts and serving the built frontend (`test_platform.py`), who added and changed (`test_who.py`) and search (`test_search.py`). `test_postgres.py` runs the app on a real Postgres, and only when `ACCOUNTABLE_TEST_POSTGRES_URL` names a throwaway local one, for example after `docker run --rm -d -p 127.0.0.1:55432:5432 -e POSTGRES_PASSWORD=pw postgres:17`, run `ACCOUNTABLE_TEST_POSTGRES_URL=postgresql://postgres:pw@127.0.0.1:55432/postgres npm run test:api`. It empties that database and refuses any host but this computer. `npm test` skips it.
 - Frontend: 153 Vitest tests, including sign-in (`auth.test.ts`, `SignIn.test.tsx`, `App.test.tsx`), `AddedBy`, the search box, the theme store and the user menu.
 - End to end: 64 Playwright tests, including `auth.spec.ts`, `who.spec.ts`, `search.spec.ts` and `mode.spec.ts` (the theme through the user menu). `e2e/screenshots.spec.ts` saves the dark-mode screenshots and runs only with `SCREENSHOTS=1`.
 
@@ -47,6 +47,7 @@ The tests use their own SQLite databases (`data/e2e-test.db` for the end-to-end 
 
 - The spec's 14 concerns were built as the spec decided them, for example the cumulative funnel and setting the close date to today when a deal is won or lost.
 - The MVP's top bar had no global search box; the multi-user change added one (R46). The tables keep their own search boxes (R16).
+- Multi-user: the backend lets in only the emails in `ALLOWED_EMAILS` (decision 21), because Supabase accepts sign-ups through its Auth API unless the project turns them off, and a stranger's valid token would otherwise see everything. Found in review on 2026-12-14; not in the plan.
 - Multi-user: migration `002` turns on row level security on every table on Postgres, with no policies, so Supabase's REST API, reachable with the publishable key the browser holds, shows no rows. The backend connects as the tables' owner, so it is not affected. It was not in the plan.
 - Multi-user: the top-bar search's options take `tabIndex={-1}` and open on Enter if focused, to satisfy jsx-a11y; focus normally stays in the box (`aria-activedescendant`).
 - Multi-user: `useTheme` lives in `UserMenu`, as the plan says, so the sign-in screen gets the theme from the `index.html` script at load but does not follow a device change made while it is open.
@@ -58,10 +59,9 @@ The tests use their own SQLite databases (`data/e2e-test.db` for the end-to-end 
 
 - Success criterion 8: someone uses every section and action in a real browser, the way a salesperson would, with the console open. The automated tests and screenshots checked by Claude are not a substitute.
 - Dark mode: a person walks every section, dialog and message in both modes in Chrome, by eye, with the console open (dark-mode plan, Phase 5). Claude checked screenshots of the main screens only, and the chart tooltip only in code.
-- Multi-user, by a person: Phase 0 (Supabase JWT signing keys, two people, the display-name key in a real token), Phase 1 steps 3 to 5 (`npm run check` with `.env` renamed away and offline; `npm run dev` against Supabase, signing in as both people; `npm run build && npm start`; the Render deploy), and Phase 4 step 3 (every section by hand against Supabase, as each person, in Light, Dark and System). Claude ran `npm run check` only with `.env` present.
+- Multi-user, by a person: Phase 0 (Supabase JWT signing keys, "Allow new users to sign up" turned off, `ALLOWED_EMAILS` in `.env` and Render, two people, the display-name key in a real token), Phase 1 steps 3 to 5 (`npm run check` with `.env` renamed away and offline; `npm run dev` against Supabase, signing in as both people; `npm run build && npm start`; the Render deploy), and Phase 4 step 3 (every section by hand against Supabase, as each person, in Light, Dark and System). Claude ran `npm run check` only with `.env` present.
 - Multi-user: run ui-check from `npm run dev:test`. Not run yet.
 - Multi-user, unit test speed: each unit test runs under one second alone, but in the full parallel Vitest run the first test of `App.test.tsx` (3.3 s) and of `SearchBox.test.tsx` (1.1 s) pay for importing the app's modules. Backend tests are all under 0.1 s.
-- Multi-user: the tests run only on SQLite, so they missed `lastrowid` failing on Postgres (see 2026-12-14). Add a test run against Postgres, or at least one create and one seed against it.
 - Not checked: Windows and macOS (only run on Linux), and screen widths below 1440 px.
 
 ## Review findings (2026-12-09)

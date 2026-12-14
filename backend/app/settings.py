@@ -10,6 +10,8 @@ class Settings:
     supabase_url: str | None
     supabase_publishable_key: str | None
     test_sign_in: bool
+    # Lowercased emails let in through Supabase; anyone else is refused, even with a valid token.
+    allowed_emails: frozenset[str]
 
 
 def required(name: str) -> str:
@@ -31,6 +33,10 @@ def database_url() -> str:
     return url
 
 
+def emails(raw: str) -> frozenset[str]:
+    return frozenset(e.strip().lower() for e in raw.split(",") if e.strip())
+
+
 def load() -> Settings:
     """Read and check the settings; a missing or unsafe one stops the backend with a message."""
     url = database_url()
@@ -38,6 +44,8 @@ def load() -> Settings:
     if test_sign_in:
         supabase = os.environ.get("SUPABASE_URL") or None
         key = os.environ.get("SUPABASE_PUBLISHABLE_KEY") or None
+        allowed = os.environ.get("ALLOWED_EMAILS", "")
     else:
         supabase, key = required("SUPABASE_URL"), required("SUPABASE_PUBLISHABLE_KEY")
-    return Settings(url, supabase and supabase.rstrip("/"), key, test_sign_in)
+        allowed = required("ALLOWED_EMAILS")
+    return Settings(url, supabase and supabase.rstrip("/"), key, test_sign_in, emails(allowed))
