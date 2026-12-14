@@ -49,10 +49,10 @@ describe('Timeline', () => {
       'href',
       '/deals/3',
     )
-    expect(within(first).getByText('· Ana Ruiz')).toBeInTheDocument()
+    expect(within(first).getByText(/ · Ana Ruiz$/)).toBeInTheDocument()
     // A stage change is a record of the pipeline, so it cannot be edited or deleted.
     expect(within(second).queryByRole('button')).not.toBeInTheDocument()
-    expect(within(second).getByText('· Sample data')).toBeInTheDocument()
+    expect(within(second).getByText(/ · Sample data$/)).toBeInTheDocument()
   })
 
   it('ticks off a follow-up, showing it done while it saves', async () => {

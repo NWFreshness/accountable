@@ -677,8 +677,13 @@ tr:focus-within .row-actions {
 }
 
 /* Sign-in screen (accounts.md Design) */
+/* The app needs 1024 px; the sign-in panel doesn't, so it stays centred in a narrow window. */
+body:has(.signin) {
+  min-width: 0;
+}
 .signin {
   min-height: 100vh;
+  padding: 28px 32px;
   display: grid;
   place-items: center;
   background: var(--bg);
@@ -702,6 +707,7 @@ tr:focus-within .row-actions {
 
 /* Who added and last changed a record (accounts.md Design) */
 .added-by {
+  margin: -12px 0 20px; /* under the title, the usual gap before the first panel */
   font-size: 13px;
   color: var(--muted);
 }

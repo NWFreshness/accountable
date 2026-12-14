@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The real auth.ts, through test sign-in, so these tests cover signing in and out end to end.
 type Reply = { status?: number; body?: unknown } | Promise<never>
@@ -31,6 +31,9 @@ async function renderApp(path: string) {
   return auth
 }
 
+// The first import of the app transforms every module, seconds on a busy machine; pay it here,
+// not inside the first test's 5 s limit. Each test still gets fresh modules from renderApp.
+beforeAll(() => import('./App'))
 beforeEach(() => localStorage.clear())
 afterEach(() => {
   vi.unstubAllGlobals()

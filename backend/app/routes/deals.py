@@ -30,8 +30,8 @@ def create_deal(body: DealIn, engine: Eng, me: Me):
             rules.make_customer(conn, values.get("contact_id"), me.id)
         values["position"] = rules.next_position(conn, values["stage"])
         id = conn.execute(
-            insert(deals).values(**values, created_by=me.id, updated_by=me.id)
-        ).lastrowid
+            insert(deals).values(**values, created_by=me.id, updated_by=me.id).returning(deals.c.id)
+        ).scalar_one()
         return deal_row(conn, id)
 
 

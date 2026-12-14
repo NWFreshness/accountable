@@ -65,8 +65,9 @@ export function Timeline({ entries, link, showDeal }: Props) {
               <div>
                 <div>{a.description}</div>
                 <div className="meta">
-                  <span>{formatDateTime(a.happened_at)}</span>
-                  <span>· {who(a.created_by)}</span>
+                  <span>
+                    {formatDateTime(a.happened_at)} · {who(a.created_by)}
+                  </span>
                   {showDeal && a.deal_id && <Link to={`/deals/${a.deal_id}`}>{a.deal_name}</Link>}
                   {a.follow_up_date && (
                     <label className={`follow${a.overdue ? ' overdue' : ''}`}>

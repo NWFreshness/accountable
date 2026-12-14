@@ -298,16 +298,17 @@ def seed(engine: Engine) -> None:
         org_ids = {}
         for name, industry, website, notes in ORGANIZATIONS:
             org_ids[name] = conn.execute(
-                insert(organizations).values(
-                    name=name, industry=industry, website=website, notes=notes or None
-                )
-            ).lastrowid
+                insert(organizations)
+                .values(name=name, industry=industry, website=website, notes=notes or None)
+                .returning(organizations.c.id)
+            ).scalar_one()
 
         contact_ids = {}
         for i, (name, title, org, status) in enumerate(CONTACTS):
             domain = next((o[2] for o in ORGANIZATIONS if o[0] == org), "example.com")
             contact_ids[name] = conn.execute(
-                insert(contacts).values(
+                insert(contacts)
+                .values(
                     name=name,
                     job_title=title,
                     status=status,
@@ -315,13 +316,15 @@ def seed(engine: Engine) -> None:
                     email=f"{name.split()[0].lower()}@{domain}",
                     phone=f"(555) {100 + i * 7:03d}-{1000 + i * 137 % 9000:04d}",
                 )
-            ).lastrowid
+                .returning(contacts.c.id)
+            ).scalar_one()
 
         deal_ids = {}
         positions = {s: 0 for s in rules.STAGES}
         for stage, name, org, contact, value, close in DEALS:
             deal_ids[name] = conn.execute(
-                insert(deals).values(
+                insert(deals)
+                .values(
                     name=name,
                     stage=stage,
                     value=value,
@@ -331,7 +334,8 @@ def seed(engine: Engine) -> None:
                     organization_id=org_ids[org],
                     contact_id=contact_ids[contact],
                 )
-            ).lastrowid
+                .returning(deals.c.id)
+            ).scalar_one()
             positions[stage] += 1
 
             # Stage history: one entry per move, spaced out before the close date (or before today).

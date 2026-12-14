@@ -51,8 +51,10 @@ def create_organization(body: OrganizationIn, engine: Eng, me: Me):
     with engine.begin() as conn:
         values = body.values()
         id = conn.execute(
-            insert(organizations).values(**values, created_by=me.id, updated_by=me.id)
-        ).lastrowid
+            insert(organizations)
+            .values(**values, created_by=me.id, updated_by=me.id)
+            .returning(organizations.c.id)
+        ).scalar_one()
         return _one(conn, id)
 
 

@@ -44,8 +44,10 @@ def create_contact(body: ContactIn, engine: Eng, me: Me):
         values.setdefault("status", "lead")
         check_links(conn, values)
         id = conn.execute(
-            insert(contacts).values(**values, created_by=me.id, updated_by=me.id)
-        ).lastrowid
+            insert(contacts)
+            .values(**values, created_by=me.id, updated_by=me.id)
+            .returning(contacts.c.id)
+        ).scalar_one()
         return contact_rows(conn, contacts.c.id == id)[0]
 
 

@@ -38,6 +38,10 @@ async function drag(
   await expect(page.locator('.card.lifted')).toHaveCount(0)
 }
 
+// Tall enough that the whole board fits: a drag near a window edge scrolls the page by an amount
+// that depends on timing, so on a busy machine the card would drop away from where the test aims.
+test.use({ viewport: { width: 1440, height: 3400 } })
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/pipeline')
   await expect(card(page, 'Data warehouse')).toBeVisible()

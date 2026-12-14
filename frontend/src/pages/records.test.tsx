@@ -77,7 +77,7 @@ describe('DealPage', () => {
     expect(screen.getByRole('link', { name: 'Ada Price' })).toHaveAttribute('href', '/contacts/7')
     expect(screen.getByText('Sent the proposal')).toBeInTheDocument()
     expect(screen.getByText('Added by Ana Ruiz · Last changed by Ben Ode')).toBeInTheDocument()
-    expect(screen.getByText('· Ana Ruiz')).toBeInTheDocument()
+    expect(screen.getByText(/ · Ana Ruiz$/)).toBeInTheDocument()
   })
 
   it('says "Not set" for empty facts', async () => {
@@ -175,7 +175,7 @@ describe('ContactPage', () => {
     expect(
       screen.getByText('Added by Sample data · Last changed by Sample data'),
     ).toBeInTheDocument()
-    expect(screen.getByText('· Ana Ruiz')).toBeInTheDocument()
+    expect(screen.getByText(/ · Ana Ruiz$/)).toBeInTheDocument()
   })
 
   it('says when the contact is main contact on no deals', async () => {

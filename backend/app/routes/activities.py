@@ -34,8 +34,10 @@ def create_activity(body: ActivityIn, engine: Eng, me: Me):
     with engine.begin() as conn:
         check_links(conn, values)
         id = conn.execute(
-            insert(activities).values(**values, created_by=me.id, updated_by=me.id)
-        ).lastrowid
+            insert(activities)
+            .values(**values, created_by=me.id, updated_by=me.id)
+            .returning(activities.c.id)
+        ).scalar_one()
         return _one(conn, id)
 
 
